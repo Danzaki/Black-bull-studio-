@@ -41,14 +41,14 @@ export default function AuthCallbackPage() {
         await new Promise((r) => setTimeout(r, 1000));
       }
       if (profileError) {
-        router.replace('/auth/onboarding');
+        window.location.replace('/auth/onboarding');
         return;
       }
 
       if (!profile?.onboarding_completed) {
-        router.replace('/auth/onboarding');
+        window.location.replace('/auth/onboarding');
       } else {
-        router.replace(takeNext('/community'));
+        window.location.replace(takeNext('/community'));
       }
     }
 
