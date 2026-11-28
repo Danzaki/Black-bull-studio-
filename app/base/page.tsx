@@ -287,7 +287,7 @@ export default function BaseSafetyPage() {
     <div className="text-bx-text">
       <style>{'@keyframes bxseg{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}.bx-seg{transform-origin:left;animation:bxseg .5s ease-out both}@media (prefers-reduced-motion:reduce){.bx-seg{animation:none}}'}</style>
       <header className="sticky top-0 z-20 border-b border-bx-border bg-bx-bg/90 backdrop-blur-md" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="mx-auto flex max-w-md items-center justify-between px-4 pb-1 pt-3">
+        <div className="mx-auto flex max-w-md items-center justify-between px-4 pb-1 pt-3 md:max-w-2xl lg:max-w-4xl">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-bx-accent">
               <ShieldCheck className="h-[18px] w-[18px] text-white" />
@@ -298,7 +298,7 @@ export default function BaseSafetyPage() {
             Open Black Bull
           </Link>
         </div>
-        <nav className="mx-auto flex max-w-md px-2" aria-label="Sections">
+        <nav className="mx-auto flex max-w-md px-2 md:max-w-2xl lg:max-w-4xl" aria-label="Sections">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -314,7 +314,7 @@ export default function BaseSafetyPage() {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-md px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-4">
+      <main className="mx-auto max-w-md px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-4 md:max-w-2xl md:text-[15px] lg:max-w-4xl lg:px-6 lg:text-[16px]">
         {tab === 'check' && (
           <>
             <h2 className="font-display text-[26px] font-bold leading-[1.08] tracking-tight">Check a token before you buy it.</h2>
