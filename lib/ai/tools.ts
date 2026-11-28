@@ -65,19 +65,33 @@ const BASE_TOOLS: Tool[] = [
       const q = clean(a?.query, 40).trim();
       if (q.length < 2) throw new Error('query too short');
       const j = await getJson('https://api.dexscreener.com/latest/dex/search?q=' + encodeURIComponent(q), signal);
-      const seen = new Set<string>();
-      const all: any[] = [];
+      const byMint = new Map<string, any>();
       for (const p of j?.pairs ?? []) {
         const mint = p?.baseToken?.address;
-        if (p?.chainId !== 'solana' || typeof mint !== 'string' || !SOL.test(mint) || seen.has(mint)) continue;
-        seen.add(mint);
-        all.push({
+        if (p?.chainId !== 'solana' || typeof mint !== 'string' || !SOL.test(mint)) continue;
+        const e = byMint.get(mint) ?? {
           mint, symbol: clean(p.baseToken.symbol, 20), name: clean(p.baseToken.name, 50),
-          priceUsd: num(p.priceUsd), liquidityUsd: num(p.liquidity?.usd),
-        });
+          priceUsd: null, liquidityUsd: 0, volume24hUsd: 0, marketCap: null, pairs: 0,
+        };
+        e.pairs += 1;
+        e.volume24hUsd += num(p.volume?.h24) ?? 0;
+        const liq = num(p.liquidity?.usd) ?? 0;
+        if (liq >= e.liquidityUsd) {
+          e.liquidityUsd = liq;
+          e.priceUsd = num(p.priceUsd);
+          e.marketCap = num(p.marketCap ?? p.fdv);
+        }
+        byMint.set(mint, e);
       }
-      all.sort((x, y) => (y.liquidityUsd ?? 0) - (x.liquidityUsd ?? 0));
-      return { data: { results: all.slice(0, 5), note: all.length ? undefined : 'No Solana token found' } };
+      const all = Array.from(byMint.values()).sort((x, y) => y.volume24hUsd - x.volume24hUsd);
+      return {
+        data: {
+          results: all.slice(0, 5),
+          note: all.length
+            ? 'Ranked by total 24h trading volume. Several tokens can share one name: if so, tell the user and show the market cap of each.'
+            : 'No Solana token found',
+        },
+      };
     },
   },
   {
@@ -129,8 +143,8 @@ const BASE_TOOLS: Tool[] = [
       const flags = risks.slice(0, 8).map((r) => ({
         name: clean(r?.name, 60), level: clean(r?.level, 10), detail: clean(r?.description, 140),
       }));
-      const mintRevoked: boolean | null = j?.mintAuthority === null ? true : typeof j?.mintAuthority === 'string' ? false : null;
-      const freezeRevoked: boolean | null = j?.freezeAuthority === null ? true : typeof j?.freezeAuthority === 'string' ? false : null;
+      const mintRevoked: boolean | null = j?.mintAuthority === null ? true : j?.mintAuthority === undefined ? null : false;
+      const freezeRevoked: boolean | null = j?.freezeAuthority === null ? true : j?.freezeAuthority === undefined ? null : false;
       const holders: any[] = Array.isArray(j?.topHolders) ? j.topHolders : [];
       const top10Pct = holders.length ? Math.round(holders.slice(0, 10).reduce((s, h) => s + (num(h?.pct) ?? 0), 0) * 10) / 10 : null;
       const score = num(j?.score_normalised);
