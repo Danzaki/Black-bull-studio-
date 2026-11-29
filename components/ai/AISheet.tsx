@@ -7,6 +7,7 @@ import AIBadge from './AIBadge';
 import AIMarkdown from './AIMarkdown';
 import { MessageExtras } from './AICards';
 import { MAX_INPUT_CHARS } from '@/lib/ai/engine';
+import { getModelOverride } from '@/lib/ai/modelOverride';
 import { describeAction, parseActions, type AIAction } from '@/lib/ai/actions';
 
 const DRAFT_KEY = 'bb_post_draft';
@@ -249,7 +250,7 @@ export default function AISheet() {
               <button onClick={submit} disabled={!text.trim()} aria-label="Send" className="flex h-8 w-8 items-center justify-center rounded-full bg-bbl-accent text-white disabled:opacity-40"><ArrowUp className="h-4 w-4" /></button>
             )}
           </div>
-          <p className="mt-2 text-center text-[10px] text-bbl-muted">AI can make mistakes. Not financial advice.</p>
+          <p className="mt-2 text-center text-[10px] text-bbl-muted">AI can make mistakes. Not financial advice.{getModelOverride() ? ' · Model: ' + getModelOverride() : ''}</p>
         </footer>
       </section>
     </>

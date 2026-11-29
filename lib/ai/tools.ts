@@ -154,7 +154,7 @@ const BASE_TOOLS: Tool[] = [
         j?.rugged ? 'high' : score !== null ? (score < 30 ? 'low' : score < 60 ? 'medium' : 'high') : hasDanger ? 'high' : hasWarn ? 'medium' : 'low';
       const data = {
         mint, rugged: !!j?.rugged, riskLevel: level,
-        riskScoreNormalised: num(j?.score_normalised), riskFlags: flags, mintAuthorityRevoked: mintRevoked,
+        riskScoreNormalised: score, riskScoreText: score === null ? null : score + ' out of 100 (lower is safer)', riskFlags: flags, mintAuthorityRevoked: mintRevoked,
         freezeAuthorityRevoked: freezeRevoked, totalHolders: num(j?.totalHolders), top10HoldersPct: top10Pct,
         totalLiquidityUsd: num(j?.totalMarketLiquidity),
         notes: 'riskLevel uses the same scale as the Black Bull Risk tab: score below 30 is low, below 60 is medium, otherwise high (lower score means lower risk). Top holders may include liquidity pool accounts.',

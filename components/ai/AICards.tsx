@@ -66,7 +66,11 @@ function RiskCard({ d }: { d: Extract<AICard, { kind: 'risk' }>['data'] }) {
         <span className={'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ' + L.cls}>
           <L.Icon className="h-3.5 w-3.5" /> {L.label}
         </span>
-        {d.holders !== null && <span className="text-[11px] text-bbl-muted">{d.holders.toLocaleString()} holders</span>}
+        <span className="text-[11px] text-bbl-muted">
+          {d.score !== null ? 'Score ' + d.score + '/100' : ''}
+          {d.score !== null && d.holders !== null ? ' · ' : ''}
+          {d.holders !== null ? d.holders.toLocaleString() + ' holders' : ''}
+        </span>
       </div>
       {d.flags.length > 0 && (
         <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs">
