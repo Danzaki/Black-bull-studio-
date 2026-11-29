@@ -8,6 +8,7 @@ import { getSupabaseClient } from '@/lib/supabaseClient';
 import { useAuth } from '@/context/AuthContext';
 import BlackBullLogo from '@/components/icons/BlackBullLogo';
 import OfflineSync from '@/components/OfflineSync';
+import TrendingList from '@/components/explore/TrendingList';
 import AIHeaderButton from '@/components/ai/AIHeaderButton';
 import { Home, Bell, MessageSquare, Compass, Plus, Activity, Sparkles, Search } from 'lucide-react';
 
@@ -170,9 +171,35 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1 w-full pb-20">{children}</main>
+      <div className="flex w-full flex-1 justify-center lg:gap-4">
+        <aside className="desktop-rail hidden w-[220px] shrink-0 lg:block">
+          <div className="sticky top-14 space-y-1 p-2">
+            {NAV.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href || pathname.startsWith(item.href + '/');
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={'flex h-12 items-center gap-3 rounded-full px-4 text-[17px] transition-colors hover:bg-bbl-text/5 ' + (item.create ? 'bg-bbl-accent font-bold text-white hover:bg-bbl-accent/90' : active ? 'font-bold text-bbl-text' : 'text-bbl-text')}
+                >
+                  <Icon className={'h-6 w-6 ' + (!item.create && active ? 'text-bbl-accent' : '')} strokeWidth={active || item.create ? 2.6 : 1.9} />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        </aside>
+        <main className="min-w-0 flex-1 pb-20 lg:w-[600px] lg:flex-none lg:border-x lg:border-bbl-border lg:pb-0">{children}</main>
+        <aside className="hidden w-[300px] shrink-0 xl:block">
+          <div className="sticky top-14 p-2">
+            <p className="px-2 pb-1 text-[17px] font-bold">Trending</p>
+            <TrendingList limit={5} hideWhenEmpty />
+          </div>
+        </aside>
+      </div>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-bbl-border bg-bbl-bg/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden border-t border-bbl-border bg-bbl-bg/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150">
         <div className="mx-auto flex max-w-md items-center">
           {NAV.map((item) => {
             const Icon = item.icon;
