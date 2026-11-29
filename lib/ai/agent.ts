@@ -56,7 +56,7 @@ async function* runAgent(req: AgentRequest, st: { yielded: boolean }): AsyncGene
   } as any);
   const last = req.messages[req.messages.length - 1];
   const chat = model.startChat({ history: normalizeHistory(req.messages.slice(0, -1)) as any });
-  yield { type: 'engine', engine: 'cloud' };
+  yield { type: 'engine', engine: 'cloud', model: currentCloudModel() };
 
   let input: any = last.text.slice(0, MAX_INPUT_CHARS);
   for (let step = 0; step <= MAX_STEPS; step++) {

@@ -8,7 +8,7 @@ import { TASKS, type AITask } from './prompts';
 export type AIEngine = 'on-device' | 'cloud';
 export type AIRoute = 'light' | 'heavy';
 export type AIMessage = { role: 'user' | 'model'; text: string };
-export type AIEvent = { type: 'engine'; engine: AIEngine } | { type: 'text'; text: string };
+export type AIEvent = { type: 'engine'; engine: AIEngine; model?: string } | { type: 'text'; text: string };
 
 export const MAX_INPUT_CHARS = 4000;
 const HISTORY_LIMIT = 8;
@@ -65,7 +65,7 @@ export async function* streamAI(req: {
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const predicted: AIEngine = route === 'light' && (await onDeviceReady()) ? 'on-device' : 'cloud';
-    yield { type: 'engine', engine: predicted };
+    yield { type: 'engine', engine: predicted, model: predicted === 'cloud' ? currentCloudModel() : undefined };
     try {
       const result = await getModel(route).generateContentStream(prompt);
       for await (const chunk of result.stream) {
@@ -85,7 +85,7 @@ export async function* streamAI(req: {
       const src = String(final?.inferenceSource ?? '').toUpperCase();
       if (src) {
         const actual: AIEngine = src === 'ON_DEVICE' ? 'on-device' : 'cloud';
-        if (actual !== predicted) yield { type: 'engine', engine: actual };
+        if (actual !== predicted) yield { type: 'engine', engine: actual, model: actual === 'cloud' ? currentCloudModel() : undefined };
       }
       return;
     } catch (e) {

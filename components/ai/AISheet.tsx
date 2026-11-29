@@ -6,6 +6,8 @@ import { useAI, type ChatMsg } from './AIProvider';
 import AIBadge from './AIBadge';
 import AIMarkdown from './AIMarkdown';
 import { MessageExtras } from './AICards';
+import ThinkingDots from './ThinkingDots';
+import AIFeedback from './AIFeedback';
 import { MAX_INPUT_CHARS } from '@/lib/ai/engine';
 import { getModelOverride } from '@/lib/ai/modelOverride';
 import { describeAction, parseActions, type AIAction } from '@/lib/ai/actions';
@@ -45,7 +47,7 @@ function ModelMessage({ m, isLast, busy, onRun, onRegen }: { m: ChatMsg; isLast:
   return (
     <div>
       <MessageExtras steps={m.steps} cards={m.cards} />
-      {text ? <AIMarkdown text={text} /> : busy && isLast ? <span className="text-sm text-bbl-muted">…</span> : null}
+      {text ? <AIMarkdown text={text} /> : busy && isLast ? <ThinkingDots /> : null}
       {actions.map((a, i) => <ActionCard key={i} a={a} onRun={onRun} />)}
       {text && !(busy && isLast) && (
         <div className="mt-1 flex items-center gap-3 text-[11px] text-bbl-muted">
@@ -61,6 +63,7 @@ function ModelMessage({ m, isLast, busy, onRun, onRegen }: { m: ChatMsg; isLast:
           >
             {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />} {copied ? 'Copied' : 'Copy'}
           </button>
+          <AIFeedback m={m} />
           {isLast && (
             <button type="button" onClick={onRegen} className="flex items-center gap-1">
               <RefreshCw className="h-3 w-3" /> Retry

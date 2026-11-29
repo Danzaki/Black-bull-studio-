@@ -9,10 +9,10 @@ import { streamAgent, type AgentEvent } from '@/lib/ai/agent';
 import type { AICard, ToolStep } from '@/lib/ai/tools';
 import { buildChatSystem } from '@/lib/ai/chatSystem';
 import { getAIContext, subscribeAIContext } from '@/lib/ai/contextStore';
-import { DATA_INTENT } from '@/lib/ai/intent';
+import { wantsAgent } from '@/lib/ai/route';
 
 export type ChatMsg = {
-  id: string; role: 'user' | 'model'; text: string; error?: boolean; engine?: AIEngine; ts: number;
+  id: string; role: 'user' | 'model'; text: string; error?: boolean; engine?: AIEngine; model?: string; ts: number;
   steps?: ToolStep[]; cards?: AICard[];
 };
 export type Thread = { id: string; title: string; updatedAt: number; messages: ChatMsg[] };
@@ -22,8 +22,6 @@ const MAX_THREADS = 20;
 const MAX_MSGS = 60;
 
 // Questions that need live token data go through the agent (cloud + tools).
-const SOL_ADDR = /\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/;
-const CASHTAG = /\$[A-Za-z][A-Za-z0-9]{1,9}\b/;
 
 type Ctx = {
   open: boolean;
@@ -116,7 +114,7 @@ export function AIProvider({ children }: { children: ReactNode }) {
       patch(id, (m) => [...m, { id: botId, role: 'model', text: '', ts: Date.now() }]);
 
       const base = { system: buildChatSystem({ path, context }), messages: history, signal: ctrl.signal };
-      const wantsData = !opts?.route && (!!mint || SOL_ADDR.test(last) || CASHTAG.test(last) || DATA_INTENT.test(last));
+      const wantsData = !opts?.route && wantsAgent(last, mint);
       const stream: AsyncGenerator<AgentEvent> = wantsData
         ? streamAgent({ ...base, mint })
         : streamAI({ ...base, route: opts?.route ?? (context || last.length > 600 ? 'heavy' : 'light') });
@@ -126,7 +124,7 @@ export function AIProvider({ children }: { children: ReactNode }) {
         for await (const ev of stream) {
           if (ev.type === 'engine') {
             setEngine(ev.engine);
-            upd((x) => ({ ...x, engine: ev.engine }));
+            upd((x) => ({ ...x, engine: ev.engine, model: ev.model ?? x.model }));
           } else if (ev.type === 'text') {
             upd((x) => ({ ...x, text: x.text + ev.text }));
           } else if (ev.phase === 'start') {
