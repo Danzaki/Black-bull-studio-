@@ -55,7 +55,7 @@ export const USER_TOOLS: Tool[] = [
         data: {
           count: rows.length,
           wallets,
-          note: rows.length ? undefined : 'The user has no watched wallets yet.',
+          note: rows.length ? undefined : 'The user has no watched wallets yet. Do not tell the user where or how to add one; only say none are saved.',
         },
       };
     },

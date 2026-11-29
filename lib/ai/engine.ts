@@ -2,6 +2,7 @@ import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from 'fireb
 import type { GenerativeModel } from 'firebase/ai';
 import { getFirebaseApp } from '@/lib/firebaseClient';
 import { ensureAppCheck } from './appCheck';
+import { getModelOverride } from './modelOverride';
 import { TASKS, type AITask } from './prompts';
 
 export type AIEngine = 'on-device' | 'cloud';
@@ -17,7 +18,7 @@ let modelIdx = 0; // moves to the next name when a model returns 404
 const models: Record<string, GenerativeModel> = {};
 
 function getModel(route: AIRoute): GenerativeModel {
-  const k = route + ':' + modelIdx;
+  const k = route + ':' + currentCloudModel();
   const cached = models[k];
   if (cached) return cached;
   const app = getFirebaseApp();
@@ -26,7 +27,7 @@ function getModel(route: AIRoute): GenerativeModel {
   const model = getGenerativeModel(ai, {
     // light work: on-device first (free, private); heavy work: cloud only.
     mode: route === 'light' ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_IN_CLOUD,
-    inCloudParams: { model: CLOUD_MODELS[modelIdx] },
+    inCloudParams: { model: currentCloudModel() },
   });
   models[k] = model;
   return model;
@@ -88,7 +89,7 @@ export async function* streamAI(req: {
       }
       return;
     } catch (e) {
-      if (!req.signal?.aborted && !yielded && /\[404|is not found|not found/i.test(String((e as any)?.message ?? e)) && modelIdx < CLOUD_MODELS.length - 1) {
+      if (!req.signal?.aborted && !yielded && /\[404|is not found|not found/i.test(String((e as any)?.message ?? e)) && !getModelOverride() && modelIdx < CLOUD_MODELS.length - 1) {
         modelIdx++;
         continue;
       }
@@ -156,9 +157,10 @@ export function getAIInstance() {
   return getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: process.env.NEXT_PUBLIC_APPCHECK_LIMITED_USE === 'true' });
 }
 export function currentCloudModel() {
-  return CLOUD_MODELS[modelIdx];
+  return getModelOverride() ?? CLOUD_MODELS[modelIdx];
 }
 export function nextCloudModel() {
+  if (getModelOverride()) return false;
   if (modelIdx < CLOUD_MODELS.length - 1) {
     modelIdx++;
     return true;
