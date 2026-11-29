@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Profile } from '@/types/community';
 import { compressImage } from '@/lib/compressImage';
 import AIBioButton from '@/components/ai/AIBioButton';
+import ImageCropper, { type CropKind } from './ImageCropper';
 
 interface EditProfileModalProps {
   profile: Profile;
@@ -28,23 +29,31 @@ export default function EditProfileModal({ profile, userId, supabase, onClose, o
   const [uploading, setUploading] = useState<'avatar' | 'cover' | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [crop, setCrop] = useState<{ src: string; kind: CropKind } | null>(null);
 
-  async function pickImage(e: React.ChangeEvent<HTMLInputElement>, kind: 'avatar' | 'cover') {
+  function pickImage(e: React.ChangeEvent<HTMLInputElement>, kind: CropKind) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) return setError('Choose an image file');
     if (file.size > 8 * 1024 * 1024) return setError('Image must be under 8MB');
+    setError('');
+    setCrop({ src: URL.createObjectURL(file), kind });
+  }
 
+  function closeCrop() {
+    setCrop((c) => {
+      if (c) URL.revokeObjectURL(c.src);
+      return null;
+    });
+  }
+
+  async function uploadCropped(toUpload: File, kind: CropKind) {
+    closeCrop();
     setUploading(kind);
     setError('');
-    let toUpload: File = file;
-    try {
-      toUpload = await compressImage(file, kind === 'cover' ? 1500 : 512, 0.8);
-    } catch {}
-    const ext = toUpload.type === 'image/jpeg' ? 'jpg' : (file.name.split('.').pop() || 'jpg');
-    const path = `${userId}/${kind === 'cover' ? 'cover-' : ''}${Date.now()}.${ext}`;
-    const { error: upErr } = await supabase.storage.from('Avatar').upload(path, toUpload, { contentType: toUpload.type });
+    const path = `${userId}/${kind === 'cover' ? 'cover-' : ''}${Date.now()}.jpg`;
+    const { error: upErr } = await supabase.storage.from('Avatar').upload(path, toUpload, { contentType: 'image/jpeg' });
     if (upErr) {
       setError(upErr.message);
       setUploading(null);
@@ -92,6 +101,7 @@ export default function EditProfileModal({ profile, userId, supabase, onClose, o
 
   return (
     <div className="fixed inset-0 z-[100] flex items-start justify-center bg-bbl-bg/70 backdrop-blur-sm p-0 sm:p-4 sm:items-center">
+      {crop && <ImageCropper src={crop.src} kind={crop.kind} onCancel={closeCrop} onApply={(f) => void uploadCropped(f, crop.kind)} />}
       <div className="w-full max-w-md bg-bbl-surface sm:rounded-2xl border border-bbl-border max-h-screen overflow-y-auto">
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-bbl-border bg-white/95 backdrop-blur-md px-4 py-3">
           <button onClick={onClose} aria-label="Close" className="rounded-full p-1.5 hover:bg-bbl-text/5">
