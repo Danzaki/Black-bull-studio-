@@ -171,8 +171,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <div className="flex w-full flex-1 justify-center lg:gap-4">
-        <aside className="desktop-rail hidden w-[220px] shrink-0 lg:block">
+      <div className="flex w-full flex-1 justify-center md:gap-4">
+        <aside className="desktop-rail hidden w-[220px] shrink-0 md:block">
           <div className="sticky top-14 space-y-1 p-2">
             {NAV.map((item) => {
               const Icon = item.icon;
@@ -190,7 +190,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </div>
         </aside>
-        <main className="min-w-0 flex-1 pb-20 lg:w-[600px] lg:flex-none lg:border-x lg:border-bbl-border lg:pb-0">{children}</main>
+        <main className="min-w-0 flex-1 pb-20 md:w-[600px] md:flex-none md:border-x md:border-bbl-border md:pb-0">{children}</main>
         <aside className="hidden w-[300px] shrink-0 xl:block">
           <div className="sticky top-14 p-2">
             <p className="px-2 pb-1 text-[17px] font-bold">Trending</p>
@@ -199,7 +199,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
       </div>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden border-t border-bbl-border bg-bbl-bg/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden border-t border-bbl-border bg-bbl-bg/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150">
         <div className="mx-auto flex max-w-md items-center">
           {NAV.map((item) => {
             const Icon = item.icon;
