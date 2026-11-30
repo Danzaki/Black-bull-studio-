@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { Search } from 'lucide-react';
+import { walletContext } from '@/lib/baseAiContext';
+import { useAIPageContext } from '@/lib/ai/contextStore';
+import AiButton, { AiRow } from '@/components/base/AiButton';
 
 type Tok = {
   address: string;
@@ -44,6 +47,17 @@ export default function WalletCheck({ onPick }: { onPick: (address: string) => v
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [data, setData] = useState<Data | null>(null);
+  useAIPageContext(
+    data
+      ? walletContext({
+          totalUsd: data.totalValueUsd,
+          eth: data.native.balance,
+          flagged: data.flagged,
+          hidden: data.hiddenCount,
+          tokens: data.tokens.map((x) => ({ symbol: x.symbol, valueUsd: x.valueUsd, level: x.level, risks: x.risks })),
+        })
+      : null
+  );
 
   async function run() {
     const w = input.trim();
@@ -133,6 +147,9 @@ export default function WalletCheck({ onPick }: { onPick: (address: string) => v
               {data.hiddenCount} tokens without a market price were hidden. They are often spam airdrops. Do not interact with tokens you do not recognize.
             </p>
           )}
+          <AiRow className="mb-1">
+            <AiButton label="Explain this wallet" prompt="Summarize what this wallet holds and which tokens look risky, in simple words." />
+          </AiRow>
           <p className="text-[11px] leading-4 text-bx-muted">Tap a token for the full check. Automated checks can miss scams. Not financial advice.</p>
         </div>
       )}

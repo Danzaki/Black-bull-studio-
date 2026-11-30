@@ -12,6 +12,9 @@ import LinksMap from '@/components/base/LinksMap';
 import StocksTab from '@/components/base/StocksTab';
 import { matchStock, type StocksData } from '@/lib/baseStocks';
 import { plainRisk, headline, subline } from '@/lib/baseRisk';
+import { tokenContext } from '@/lib/baseAiContext';
+import { useAIPageContext } from '@/lib/ai/contextStore';
+import AiButton, { AiRow } from '@/components/base/AiButton';
 
 type Tok = {
   name: string;
@@ -283,6 +286,30 @@ export default function BaseSafetyPage() {
       ...changeColors(t.change24h),
     }));
 
+  useAIPageContext(
+    tab === 'check' && mode === 'token' && res
+      ? tokenContext({
+          symbol: tok?.symbol,
+          address: res.address,
+          hasSecurity: !!sec,
+          level: sec ? sec.level : 'unknown',
+          reasons,
+          buyTax: sec?.buyTax,
+          sellTax: sec?.sellTax,
+          ownerPct: sec?.ownerPercent,
+          creatorPct: sec?.creatorPercent,
+          holderCount: sec?.holderCount,
+          topShare,
+          liquidity: tok?.liquidity,
+          marketCap: tok?.marketCap,
+          volume24h: tok?.volume24h,
+          price: tok?.priceUsd,
+          official: match.official ? match.official.name : null,
+          impostor: match.impostor ? match.impostor.symbol : null,
+        })
+      : null
+  );
+
   return (
     <div className="text-bx-text">
       <style>{'@keyframes bxseg{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}.bx-seg{transform-origin:left;animation:bxseg .5s ease-out both}@media (prefers-reduced-motion:reduce){.bx-seg{animation:none}}'}</style>
@@ -294,9 +321,12 @@ export default function BaseSafetyPage() {
             </span>
             <h1 className="font-display text-[19px] font-bold tracking-tight">Base Safety</h1>
           </div>
-          <Link href="/" className="text-xs font-semibold text-bx-muted underline decoration-bx-border underline-offset-4">
+          <div className="flex items-center gap-3">
+            <AiButton compact label="Ask AI" prompt="Explain what I am looking at on this page in simple words." />
+            <Link href="/" className="text-xs font-semibold text-bx-muted underline decoration-bx-border underline-offset-4">
             Open Black Bull
           </Link>
+          </div>
         </div>
         <nav className="mx-auto flex max-w-md px-2 md:max-w-2xl lg:max-w-4xl" aria-label="Sections">
           {TABS.map((t) => (
@@ -399,6 +429,7 @@ export default function BaseSafetyPage() {
                       <p className="font-display text-[18px] font-bold text-rose-300">Not the real {match.impostor.symbol}</p>
                       <p className="mt-1 text-[13px] leading-5">This token uses the name of an official Coinbase tokenized stock, but its address is not in Coinbase&apos;s official list. Coinbase did not issue it. Do not buy it thinking it is the real stock.</p>
                       <button onClick={() => { const a = match.impostor?.address; if (a) pick(a); }} className="mt-3 rounded-xl bg-rose-500 px-4 py-2 text-[13px] font-bold text-white active:scale-95">See the real {match.impostor.symbol}</button>
+                      <div className="mt-2"><AiButton compact label="Why is this a copy?" prompt="Explain why this token is not the real Coinbase tokenized stock and what could go wrong." /></div>
                     </div>
                   )}
                   {match.official && (
@@ -443,6 +474,11 @@ export default function BaseSafetyPage() {
                       <p className="mt-4 text-[13px] text-bx-muted">Our security provider has no data on this token yet. That does not mean it is safe.</p>
                     )}
                   </section>
+
+                  <AiRow className="mt-3">
+                    <AiButton label="Explain simply" prompt="Explain this token check result in simple English for a beginner." />
+                    <AiButton label="Bayyana a Hausa" prompt="Bayyana wannan sakamakon binciken token cikin Hausa mai sauƙi ga sabon shiga." />
+                  </AiRow>
 
                   <Link
                     href={'/terminal/evm-token/base/' + res.address}
