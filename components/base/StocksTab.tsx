@@ -13,6 +13,9 @@ import { loadWatch, saveWatch } from '@/lib/stockWatch';
 import { authedFetch } from '@/lib/authedFetch';
 import StockPortfolio from '@/components/base/StockPortfolio';
 import { ageText, fmtPrice, fmtUsd, navState, type Stock, type StocksData } from '@/lib/baseStocks';
+import { stockContext } from '@/lib/baseAiContext';
+import { useAIPageContext } from '@/lib/ai/contextStore';
+import AiButton, { AiRow } from '@/components/base/AiButton';
 
 const SolanaTradingChart = dynamic(() => import('@/components/terminal/SolanaTradingChart'), {
   ssr: false,
@@ -223,6 +226,24 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
   const mkt = usMarketStatus();
   const stocks = data?.stocks ?? [];
   const cur = stocks.find((s) => s.address === sel) ?? null;
+  useAIPageContext(
+    cur
+      ? stockContext({
+          symbol: cur.symbol,
+          name: cur.name,
+          navPrice: cur.navPrice,
+          navAgeMin: cur.navAgeMin,
+          dexPrice: cur.dexPrice,
+          premiumPct: cur.premiumPct,
+          liquidity: cur.liquidity,
+          volume24h: cur.volume24h,
+          multiplier: cur.multiplier,
+          supply: cur.totalSupply,
+          paused: cur.paused,
+          market: '',
+        })
+      : null
+  );
 
   async function copy(a: string) {
     try {
@@ -417,6 +438,10 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
       </div>
 
       <PriceChart key={cur.address} s={cur} />
+      <AiRow className="mt-3">
+        <AiButton label="Explain the gap" prompt="Explain what the gap between the DEX price and the reference (NAV) price means for this stock, using only the page data." />
+        <AiButton label="What do I own?" prompt="Explain what I own when I hold this token: the multiplier, who can redeem, and the main risks, using only the page data." />
+      </AiRow>
       {cur.trend && (
         <>
         <p className="mt-4 text-[12px] font-semibold uppercase tracking-wide text-bx-muted">Price change</p>
