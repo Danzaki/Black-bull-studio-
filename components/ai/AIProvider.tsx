@@ -10,6 +10,7 @@ import type { AICard, ToolStep } from '@/lib/ai/tools';
 import { buildChatSystem } from '@/lib/ai/chatSystem';
 import { getAIContext, subscribeAIContext } from '@/lib/ai/contextStore';
 import { wantsAgent } from '@/lib/ai/route';
+import { targetFromPath, type AITarget } from '@/lib/ai/target';
 
 export type ChatMsg = {
   id: string; role: 'user' | 'model'; text: string; error?: boolean; engine?: AIEngine; model?: string; ts: number;
@@ -32,6 +33,7 @@ type Ctx = {
   engine: AIEngine | null;
   busy: boolean;
   mint: string | null;
+  target: AITarget | null;
   hasContext: boolean;
   send: (text: string, opts?: { route?: AIRoute }) => Promise<void>;
   regenerate: () => Promise<void>;
@@ -54,7 +56,8 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 export function AIProvider({ children }: { children: ReactNode }) {
   const path = usePathname() || '/';
   const context = useSyncExternalStore(subscribeAIContext, getAIContext, () => null);
-  const mint = useMemo(() => path.match(/^\/terminal\/token\/([^/?#]+)/)?.[1] ?? null, [path]);
+  const target = useMemo(() => targetFromPath(path), [path]);
+  const mint = target?.kind === 'sol' ? target.address : null;
 
   const [open, setOpen] = useState(false);
   const [threads, setThreads] = useState<Thread[]>([]);
@@ -114,9 +117,9 @@ export function AIProvider({ children }: { children: ReactNode }) {
       patch(id, (m) => [...m, { id: botId, role: 'model', text: '', ts: Date.now() }]);
 
       const base = { system: buildChatSystem({ path, context }), messages: history, signal: ctrl.signal };
-      const wantsData = !opts?.route && wantsAgent(last, mint);
+      const wantsData = !opts?.route && wantsAgent(last, target?.address ?? null);
       const stream: AsyncGenerator<AgentEvent> = wantsData
-        ? streamAgent({ ...base, mint })
+        ? streamAgent({ ...base, mint, target })
         : streamAI({ ...base, route: opts?.route ?? (context || last.length > 600 ? 'heavy' : 'light') });
 
       const upd = (fn: (m: ChatMsg) => ChatMsg) => patch(id, (m) => m.map((x) => (x.id === botId ? fn(x) : x)));
@@ -151,7 +154,7 @@ export function AIProvider({ children }: { children: ReactNode }) {
         abortRef.current = null;
       }
     },
-    [path, context, mint, patch],
+    [path, context, mint, target, patch],
   );
 
   const send = useCallback(
@@ -228,10 +231,10 @@ export function AIProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(
     () => ({
-      open, setOpen, threads, activeId, messages, engine, busy, mint, hasContext: !!context,
+      open, setOpen, threads, activeId, messages, engine, busy, mint, target, hasContext: !!context,
       send, regenerate, stop, newThread, selectThread, deleteThread, clearAll,
     }),
-    [open, threads, activeId, messages, engine, busy, mint, context, send, regenerate, stop, newThread, selectThread, deleteThread, clearAll],
+    [open, threads, activeId, messages, engine, busy, mint, target, context, send, regenerate, stop, newThread, selectThread, deleteThread, clearAll],
   );
 
   return <AICtx.Provider value={value}>{children}</AICtx.Provider>;

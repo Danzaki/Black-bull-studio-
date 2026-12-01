@@ -40,7 +40,7 @@ function MarketCard({ d }: { d: Extract<AICard, { kind: 'market' }>['data'] }) {
         <div><p className="text-bbl-muted">Volume 24h</p><p className="font-medium">{usd(d.volume24h)}</p></div>
       </div>
       <div className="mt-2 flex items-center justify-between text-[10px] text-bbl-muted">
-        <span>Source: DexScreener{d.dex ? ' · ' + d.dex : ''}</span>
+        <span>Source: {d.source ?? 'DexScreener'}{d.dex ? ' · ' + d.dex : ''}</span>
         {d.url && (
           <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 underline">
             Open <ExternalLink className="h-3 w-3" />
@@ -87,6 +87,46 @@ function RiskCard({ d }: { d: Extract<AICard, { kind: 'risk' }>['data'] }) {
   );
 }
 
+const EVM_LEVEL = {
+  safe: { cls: 'bg-green-500/15 text-green-600', Icon: ShieldCheck },
+  caution: { cls: 'bg-amber-500/15 text-amber-600', Icon: ShieldAlert },
+  warning: { cls: 'bg-orange-500/15 text-orange-600', Icon: ShieldAlert },
+  danger: { cls: 'bg-rose-500/15 text-rose-600', Icon: ShieldAlert },
+} as const;
+
+function pctText(v: number | null) {
+  return v === null ? '—' : Math.round(v * 10) / 10 + '%';
+}
+
+function EvmRiskCard({ d }: { d: Extract<AICard, { kind: 'evm-risk' }>['data'] }) {
+  const L = EVM_LEVEL[d.level];
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className={'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ' + L.cls}>
+          <L.Icon className="h-3.5 w-3.5" /> {d.headline}
+        </span>
+        <span className="text-[11px] text-bbl-muted">
+          {d.score !== null ? 'Score ' + d.score + '/100' : ''}
+          {d.score !== null && d.holders !== null ? ' · ' : ''}
+          {d.holders !== null ? d.holders.toLocaleString() + ' holders' : ''}
+        </span>
+      </div>
+      {d.flags.length > 0 && (
+        <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs">
+          {d.flags.map((f, i) => <li key={i}>{f}</li>)}
+        </ul>
+      )}
+      <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
+        <div><p className="text-bbl-muted">Buy tax</p><p className="font-medium">{pctText(d.buyTax)}</p></div>
+        <div><p className="text-bbl-muted">Sell tax</p><p className="font-medium">{pctText(d.sellTax)}</p></div>
+        <div><p className="text-bbl-muted">Top 10</p><p className="font-medium">{pctText(d.top10Pct)}</p></div>
+      </div>
+      <p className="mt-2 text-[10px] text-bbl-muted">Source: GoPlus · a screen of known risks, not a guarantee · not financial advice</p>
+    </div>
+  );
+}
+
 export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AICard[] }) {
   if (!steps?.length && !cards?.length) return null;
   return (
@@ -103,7 +143,9 @@ export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AI
           ))}
         </ul>
       )}
-      {cards?.map((c, i) => (c.kind === 'market' ? <MarketCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />))}
+      {cards?.map((c, i) =>
+        c.kind === 'market' ? <MarketCard key={i} d={c.data} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
+      )}
     </div>
   );
 }

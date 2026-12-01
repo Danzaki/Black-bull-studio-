@@ -1,12 +1,22 @@
 import { Schema } from 'firebase/ai';
 import { USER_TOOLS, TOOL_HINTS as USER_HINTS } from './userTools';
+import { EVM_TOOLS, EVM_HINTS } from './evmTools';
+
+export type EvmRiskCard = {
+  kind: 'evm-risk';
+  data: {
+    chain: string; address: string; level: 'safe' | 'caution' | 'warning' | 'danger'; headline: string; score: number | null;
+    flags: string[]; buyTax: number | null; sellTax: number | null; holders: number | null; top10Pct: number | null;
+  };
+};
 
 export type AICard =
+  | EvmRiskCard
   | {
       kind: 'market';
       data: {
         mint: string; symbol: string; name: string; priceUsd: number | null; liquidityUsd: number | null;
-        marketCap: number | null; change24h: number | null; volume24h: number | null; dex: string; url: string | null;
+        marketCap: number | null; change24h: number | null; volume24h: number | null; dex: string; url: string | null; source?: string;
       };
     }
   | {
@@ -177,5 +187,5 @@ export const toolDeclarations = () => [
   { functionDeclarations: TOOLS.map((t) => ({ name: t.name, description: t.description, parameters: t.parameters })) },
 ];
 
-export const TOOLS: Tool[] = [...BASE_TOOLS, ...USER_TOOLS];
-export const TOOL_HINTS = USER_HINTS;
+export const TOOLS: Tool[] = [...BASE_TOOLS, ...USER_TOOLS, ...EVM_TOOLS];
+export const TOOL_HINTS = [...USER_HINTS, ...EVM_HINTS];
