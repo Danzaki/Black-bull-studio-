@@ -439,8 +439,7 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
 
       <PriceChart key={cur.address} s={cur} />
       <AiRow className="mt-3">
-        <AiButton label="Explain the gap" prompt="Explain what the gap between the DEX price and the reference (NAV) price means for this stock, using only the page data." />
-        <AiButton label="What do I own?" prompt="Explain what I own when I hold this token: the multiplier, who can redeem, and the main risks, using only the page data." />
+        <AiButton label="Explain with AI" />
       </AiRow>
       {cur.trend && (
         <>
