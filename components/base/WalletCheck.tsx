@@ -147,9 +147,6 @@ export default function WalletCheck({ onPick }: { onPick: (address: string) => v
               {data.hiddenCount} tokens without a market price were hidden. They are often spam airdrops. Do not interact with tokens you do not recognize.
             </p>
           )}
-          <AiRow className="mb-1">
-            <AiButton label="Explain this wallet" prompt="Summarize what this wallet holds and which tokens look risky, in simple words." />
-          </AiRow>
           <p className="text-[11px] leading-4 text-bx-muted">Tap a token for the full check. Automated checks can miss scams. Not financial advice.</p>
         </div>
       )}

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 import AskAITrigger from '@/components/ai/AskAITrigger';
 
-export default function AiButton({ prompt, label, compact }: { prompt: string; label: string; compact?: boolean }) {
+export default function AiButton({ prompt, label, compact }: { prompt?: string; label: string; compact?: boolean }) {
   return (
     <AskAITrigger
       prompt={prompt}

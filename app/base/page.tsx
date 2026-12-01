@@ -322,7 +322,6 @@ export default function BaseSafetyPage() {
             <h1 className="font-display text-[19px] font-bold tracking-tight">Base Safety</h1>
           </div>
           <div className="flex items-center gap-3">
-            <AiButton compact label="Ask AI" prompt="Explain what I am looking at on this page in simple words." />
             <Link href="/" className="text-xs font-semibold text-bx-muted underline decoration-bx-border underline-offset-4">
             Open Black Bull
           </Link>
@@ -429,7 +428,7 @@ export default function BaseSafetyPage() {
                       <p className="font-display text-[18px] font-bold text-rose-300">Not the real {match.impostor.symbol}</p>
                       <p className="mt-1 text-[13px] leading-5">This token uses the name of an official Coinbase tokenized stock, but its address is not in Coinbase&apos;s official list. Coinbase did not issue it. Do not buy it thinking it is the real stock.</p>
                       <button onClick={() => { const a = match.impostor?.address; if (a) pick(a); }} className="mt-3 rounded-xl bg-rose-500 px-4 py-2 text-[13px] font-bold text-white active:scale-95">See the real {match.impostor.symbol}</button>
-                      <div className="mt-2"><AiButton compact label="Why is this a copy?" prompt="Explain why this token is not the real Coinbase tokenized stock and what could go wrong." /></div>
+                      <div className="mt-2"><AiButton compact label="Explain with AI" /></div>
                     </div>
                   )}
                   {match.official && (
@@ -476,8 +475,7 @@ export default function BaseSafetyPage() {
                   </section>
 
                   <AiRow className="mt-3">
-                    <AiButton label="Explain simply" prompt="Explain this token check result in simple English for a beginner." />
-                    <AiButton label="Bayyana a Hausa" prompt="Bayyana wannan sakamakon binciken token cikin Hausa mai sauƙi ga sabon shiga." />
+                    <AiButton label="Explain with AI" />
                   </AiRow>
 
                   <Link
