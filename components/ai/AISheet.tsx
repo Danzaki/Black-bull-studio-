@@ -77,7 +77,7 @@ function ModelMessage({ m, isLast, busy, onRun, onRegen }: { m: ChatMsg; isLast:
 
 export default function AISheet() {
   const ai = useAI();
-  const { open, setOpen, messages, threads, activeId, engine, busy, mint, hasContext, send, regenerate, stop } = ai;
+  const { open, setOpen, messages, threads, activeId, engine, busy, mint, target, hasContext, send, regenerate, stop } = ai;
   const router = useRouter();
   const [text, setText] = useState('');
   const [view, setView] = useState<'chat' | 'history'>('chat');
@@ -126,7 +126,7 @@ export default function AISheet() {
     setOpen(false);
   };
 
-  const chips = mint || hasContext
+  const chips = mint || target || hasContext
     ? [
         { label: 'Analyze this token', prompt: 'Analyze this token from the page data: liquidity, holders, risk. Keep it short.' },
         { label: 'What are the risks?', prompt: 'What are the main risks here, in simple words?' },
@@ -202,7 +202,7 @@ export default function AISheet() {
                 <div>
                   <h2 className="text-lg font-semibold">How can I help?</h2>
                   <p className="mt-1 text-sm text-bbl-muted">
-                    {mint ? 'I can see the token you are viewing.' : 'I can draft posts, create Studio prompts, translate, and explain trading.'}
+                    {mint || target ? 'I can see the token you are viewing.' : 'I can draft posts, create Studio prompts, translate, and explain trading.'}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">

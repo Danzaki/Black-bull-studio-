@@ -2,11 +2,11 @@
 import { Sparkles } from 'lucide-react';
 import { useAI } from './AIProvider';
 
-// "Analyze with AI" is shown on token pages only. There is no general floating "Ask AI" any more:
+// "Analyze with AI" appears on token pages only (Solana and EVM). There is no general floating "Ask AI":
 // the assistant opens from the header button on the main pages, or with Ctrl/Cmd + I.
 export default function AIButton() {
-  const { open, setOpen, mint, send } = useAI();
-  if (open || !mint) return null;
+  const { open, setOpen, target, send } = useAI();
+  if (open || !target) return null;
   return (
     <button
       type="button"
