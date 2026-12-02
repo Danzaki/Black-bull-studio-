@@ -10,6 +10,19 @@ export type EvmRiskCard = {
   };
 };
 
+export type HoldingsCard = {
+  kind: 'holdings';
+  data: {
+    address: string; totalValueUsd: number; tokenCount: number;
+    top: { symbol: string; name: string; mint: string; valueUsd: number | null }[];
+  };
+};
+
+export type WhalesCard = {
+  kind: 'whales';
+  data: { trades: { wallet: string; label: string; side: string; token: string; amountUsd: number | null; time: string }[] };
+};
+
 export type WatchConfirmCard = {
   kind: 'watch-confirm';
   data: { action: 'add' | 'remove'; address: string; chain: 'solana' | 'evm'; label: string };
@@ -27,6 +40,8 @@ export type AICard =
   | EvmRiskCard
   | TrendingCard
   | WatchConfirmCard
+  | HoldingsCard
+  | WhalesCard
   | {
       kind: 'market';
       data: {

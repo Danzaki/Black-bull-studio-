@@ -129,6 +129,13 @@ export const USER_TOOLS: Tool[] = [
           address, tokenCount: norm.length, totalValueUsd: Math.round(total * 100) / 100, top: norm.slice(0, 10),
           note: norm.length > 10 ? 'Showing the top 10 by value.' : undefined,
         },
+        card: {
+          kind: 'holdings',
+          data: {
+            address, totalValueUsd: Math.round(total * 100) / 100, tokenCount: norm.length,
+            top: norm.slice(0, 8).map((h) => ({ symbol: h.symbol, name: h.name, mint: h.mint, valueUsd: h.valueUsd })),
+          },
+        },
       };
     },
   },
@@ -188,6 +195,17 @@ export const USER_TOOLS: Tool[] = [
           })),
           note: arr.length ? 'Large trades recorded by Black Bull. "time" is time of day only (no date): do not say they happened today.' : 'No large trades recorded recently.',
         },
+        card: arr.length
+          ? {
+              kind: 'whales',
+              data: {
+                trades: arr.slice(0, 8).map((t) => ({
+                  wallet: clean(t?.walletAddress, 20), label: clean(t?.walletLabel, 20), side: clean(t?.type, 6),
+                  token: clean(t?.tokenSymbol, 20), amountUsd: num(t?.amountUSD), time: clean(t?.timestamp, 20),
+                })),
+              },
+            }
+          : undefined,
       };
     },
   },

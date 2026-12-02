@@ -167,6 +167,70 @@ function TrendingCard({ d }: { d: Extract<AICard, { kind: 'trending' }>['data'] 
   );
 }
 
+const SOL_MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+function HoldingsCard({ d }: { d: Extract<AICard, { kind: 'holdings' }>['data'] }) {
+  const { send, busy } = useAI();
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">Wallet holdings</p>
+          <p className="text-[11px] text-bbl-muted">{d.address.slice(0, 6)}…{d.address.slice(-4)} · {d.tokenCount} tokens</p>
+        </div>
+        <p className="text-base font-semibold">{usd(d.totalValueUsd)}</p>
+      </div>
+      <ul className="mt-2 divide-y divide-bbl-text/10">
+        {d.top.map((t, i) => (
+          <li key={t.mint + i} className="flex items-center justify-between gap-2 py-2">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{t.symbol || 'Token'}</p>
+              <p className="truncate text-[11px] text-bbl-muted">{t.name}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="text-xs font-medium">{usd(t.valueUsd)}</span>
+              {SOL_MINT_RE.test(t.mint) && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void send('Analyze this token: ' + t.mint + '. Show market data and the security check.')}
+                  className="rounded-lg bg-bbl-accent px-2 py-1 text-[11px] font-semibold text-white active:scale-95 disabled:opacity-40"
+                >
+                  Analyze
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function WhalesCard({ d }: { d: Extract<AICard, { kind: 'whales' }>['data'] }) {
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">Whale activity</p>
+      <ul className="mt-2 divide-y divide-bbl-text/10">
+        {d.trades.map((t, i) => {
+          const buy = t.side.toLowerCase() === 'buy';
+          return (
+            <li key={i} className="flex items-center justify-between gap-2 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">
+                  <span className={buy ? 'text-green-500' : 'text-rose-500'}>{t.side.toUpperCase()}</span> {t.token || 'Token'}
+                </p>
+                <p className="truncate text-[11px] text-bbl-muted">{t.label || t.wallet} · {t.time}</p>
+              </div>
+              <span className="shrink-0 text-sm font-semibold">{usd(t.amountUsd)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>['data'] }) {
   const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [err, setErr] = useState('');
@@ -294,7 +358,7 @@ export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AI
         </ul>
       )}
       {cards?.map((c, i) =>
-        c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
+        c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
       )}
     </div>
   );
