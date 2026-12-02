@@ -182,25 +182,33 @@ export const USER_TOOLS: Tool[] = [
   {
     name: 'get_whale_activity',
     label: () => 'Checking whale activity',
-    description: 'Most recent large trades (>= $10K) recorded by Black Bull: wallet, side, token, USD amount, time.',
+    description: 'Most recent large trades recorded on Solana: wallet, side, token, USD amount, time.',
     parameters: Schema.object({ properties: {} }),
     run: async (_a, signal) => {
-      const j = await getJson('/api/whales', signal);
-      const arr: any[] = Array.isArray(j) ? j : [];
+      const j = await getJson('/api/terminal/whales', signal);
+      const src: any[] = Array.isArray(j?.trades) ? j.trades : [];
+      const arr: any[] = src.map((t) => ({
+        walletAddress: t?.traderAddress ?? '',
+        walletLabel: Array.isArray(t?.walletTags) ? (t.walletTags[0] ?? '') : '',
+        type: t?.kind ?? '',
+        tokenSymbol: t?.tokenSymbol ?? '',
+        amountUSD: t?.volumeUsd,
+        timestamp: t?.timestamp ?? '',
+      }));
       return {
         data: {
           trades: arr.slice(0, 10).map((t) => ({
-            wallet: clean(t?.walletAddress, 20), label: clean(t?.walletLabel, 20), side: clean(t?.type, 6),
+            wallet: clean(t?.walletAddress, 50), label: clean(t?.walletLabel, 20), side: clean(t?.type, 6),
             token: clean(t?.tokenSymbol, 20), amountUsd: num(t?.amountUSD), time: clean(t?.timestamp, 20),
           })),
-          note: arr.length ? 'Large trades recorded by Black Bull. "time" is time of day only (no date): do not say they happened today.' : 'No large trades recorded recently.',
+          note: arr.length ? 'Large trades recorded by Black Bull. "time" is a UTC timestamp (date and time).' : 'No large trades recorded recently.',
         },
         card: arr.length
           ? {
               kind: 'whales',
               data: {
                 trades: arr.slice(0, 8).map((t) => ({
-                  wallet: clean(t?.walletAddress, 20), label: clean(t?.walletLabel, 20), side: clean(t?.type, 6),
+                  wallet: clean(t?.walletAddress, 50), label: clean(t?.walletLabel, 20), side: clean(t?.type, 6),
                   token: clean(t?.tokenSymbol, 20), amountUsd: num(t?.amountUSD), time: clean(t?.timestamp, 20),
                 })),
               },

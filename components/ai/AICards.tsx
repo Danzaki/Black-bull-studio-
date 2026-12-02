@@ -207,6 +207,16 @@ function HoldingsCard({ d }: { d: Extract<AICard, { kind: 'holdings' }>['data'] 
   );
 }
 
+function ago(iso: string) {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return iso;
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 1) return 'just now';
+  if (m < 60) return m + 'm ago';
+  if (m < 1440) return Math.round(m / 60) + 'h ago';
+  return Math.round(m / 1440) + 'd ago';
+}
+
 function WhalesCard({ d }: { d: Extract<AICard, { kind: 'whales' }>['data'] }) {
   return (
     <div className="rounded-xl border border-bbl-text/15 p-3">
@@ -220,7 +230,7 @@ function WhalesCard({ d }: { d: Extract<AICard, { kind: 'whales' }>['data'] }) {
                 <p className="truncate text-sm font-medium">
                   <span className={buy ? 'text-green-500' : 'text-rose-500'}>{t.side.toUpperCase()}</span> {t.token || 'Token'}
                 </p>
-                <p className="truncate text-[11px] text-bbl-muted">{t.label || t.wallet} · {t.time}</p>
+                <p className="truncate text-[11px] text-bbl-muted">{t.label || (t.wallet ? t.wallet.slice(0, 4) + '…' + t.wallet.slice(-4) : 'Unknown')} · {ago(t.time)}</p>
               </div>
               <span className="shrink-0 text-sm font-semibold">{usd(t.amountUsd)}</span>
             </li>
