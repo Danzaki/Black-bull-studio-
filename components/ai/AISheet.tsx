@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, ArrowUp, Check, Copy, History, Plus, RefreshCw, Sparkles, Square, Trash2, X } from 'lucide-react';
+import { ArrowRight, ArrowUp, Check, Copy, History, Plus, RefreshCw, Share2, Sparkles, Square, Trash2, X } from 'lucide-react';
 import { useAI, type ChatMsg } from './AIProvider';
 import AIBadge from './AIBadge';
 import AIMarkdown from './AIMarkdown';
 import { MessageExtras } from './AICards';
 import ThinkingDots from './ThinkingDots';
 import AIFeedback from './AIFeedback';
+import ShareComposer, { PostHereButton, shareFromMessage } from './ShareComposer';
 import { MAX_INPUT_CHARS } from '@/lib/ai/engine';
 import { getModelOverride } from '@/lib/ai/modelOverride';
 import { describeAction, parseActions, type AIAction } from '@/lib/ai/actions';
@@ -36,6 +37,7 @@ function ActionCard({ a, onRun }: { a: AIAction; onRun: (a: AIAction) => void })
       >
         {d.cta} <ArrowRight className="h-3 w-3" />
       </button>
+      {a.type === 'draft_post' && <PostHereButton content={a.content} />}
     </div>
   );
 }
@@ -64,6 +66,9 @@ function ModelMessage({ m, isLast, busy, onRun, onRegen }: { m: ChatMsg; isLast:
             {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />} {copied ? 'Copied' : 'Copy'}
           </button>
           <AIFeedback m={m} />
+          <button type="button" onClick={() => shareFromMessage(m, text)} className="flex items-center gap-1">
+            <Share2 className="h-3 w-3" /> Share
+          </button>
           {isLast && (
             <button type="button" onClick={onRegen} className="flex items-center gap-1">
               <RefreshCw className="h-3 w-3" /> Retry
@@ -227,6 +232,7 @@ export default function AISheet() {
           </div>
         )}
 
+        <ShareComposer />
         <footer className="border-t border-bbl-text/10 p-3">
           <div className="flex items-end gap-2 rounded-2xl border border-bbl-text/20 px-3 py-2">
             <textarea
