@@ -1,7 +1,9 @@
 'use client';
 import { AlertTriangle, Check, ExternalLink, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { AICard, ToolStep } from '@/lib/ai/tools';
+import { useState } from 'react';
 import { useAI } from './AIProvider';
+import { authedFetch } from '@/lib/authedFetch';
 
 function usd(v: number | null) {
   if (v === null || !Number.isFinite(v)) return '—';
@@ -165,6 +167,60 @@ function TrendingCard({ d }: { d: Extract<AICard, { kind: 'trending' }>['data'] 
   );
 }
 
+function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>['data'] }) {
+  const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+  const [err, setErr] = useState('');
+  const add = d.action === 'add';
+  const short = d.address.slice(0, 6) + '…' + d.address.slice(-4);
+
+  const run = async () => {
+    setSt('busy');
+    setErr('');
+    try {
+      const r = add
+        ? await authedFetch('/api/watchlist', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ walletAddress: d.address, chain: d.chain, label: d.label }),
+          })
+        : await authedFetch('/api/watchlist?walletAddress=' + encodeURIComponent(d.address), { method: 'DELETE' });
+      if (!r.ok) throw new Error(r.status === 401 ? 'Please sign in first' : 'Failed (' + r.status + ')');
+      setSt('done');
+    } catch (e) {
+      setErr(String((e as any)?.message ?? e).slice(0, 100));
+      setSt('error');
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">
+        {add ? 'Follow wallet' : 'Unfollow wallet'}
+      </p>
+      <p className="mt-1 text-sm font-medium">{d.label || 'Wallet'}</p>
+      <p className="text-[11px] text-bbl-muted">{short} · {d.chain}</p>
+      {st === 'done' ? (
+        <p className="mt-2 flex items-center gap-1 text-xs font-medium text-green-500">
+          <Check className="h-3.5 w-3.5" /> {add ? 'Wallet followed' : 'Wallet removed'}
+        </p>
+      ) : (
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            disabled={st === 'busy'}
+            onClick={() => void run()}
+            className={'inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-white active:scale-95 disabled:opacity-40 ' + (add ? 'bg-bbl-accent' : 'bg-rose-500')}
+          >
+            {st === 'busy' && <Loader2 className="h-3 w-3 animate-spin" />}
+            {add ? 'Confirm follow' : 'Confirm remove'}
+          </button>
+          {st === 'error' && <span className="text-[11px] text-rose-500">{err}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AICard[] }) {
   if (!steps?.length && !cards?.length) return null;
   return (
@@ -182,7 +238,7 @@ export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AI
         </ul>
       )}
       {cards?.map((c, i) =>
-        c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
+        c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
       )}
     </div>
   );
