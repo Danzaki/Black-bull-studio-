@@ -50,7 +50,7 @@ function ModelMessage({ m, isLast, busy, onRun, onRegen }: { m: ChatMsg; isLast:
     <div>
       <MessageExtras steps={m.steps} cards={m.cards} />
       {text ? <AIMarkdown text={text} /> : busy && isLast ? <ThinkingDots /> : null}
-      {actions.map((a, i) => <ActionCard key={i} a={a} onRun={onRun} />)}
+      {actions.filter((a) => !(a.type === 'open_token' && m.cards?.length)).map((a, i) => <ActionCard key={i} a={a} onRun={onRun} />)}
       {text && !(busy && isLast) && (
         <div className="mt-1 flex items-center gap-3 text-[11px] text-bbl-muted">
           {m.engine && <span>{m.engine === 'on-device' ? '🟢 On-device' : '🔵 Cloud'}</span>}
