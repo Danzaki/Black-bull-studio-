@@ -1,7 +1,7 @@
 'use client';
 import { AlertTriangle, Check, ExternalLink, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { AICard, ToolStep } from '@/lib/ai/tools';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAI } from './AIProvider';
 import { authedFetch } from '@/lib/authedFetch';
 
@@ -176,6 +176,25 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
   const [chain, setChain] = useState<'base' | 'bsc' | null>(null);
   const short = d.address.slice(0, 6) + '…' + d.address.slice(-4);
 
+  const addr = d.address.toLowerCase();
+  const isSaved = async () => {
+    const r = await authedFetch('/api/watchlist');
+    if (!r.ok) throw new Error('Could not read watchlist (' + r.status + ')');
+    const j = await r.json();
+    const rows: any[] = Array.isArray(j?.watchlist) ? j.watchlist : [];
+    return rows.some((x) => String(x?.wallet_address ?? '').toLowerCase() === addr);
+  };
+  const [checking, setChecking] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    isSaved()
+      .then((saved) => { if (alive && (add ? saved : !saved)) setSt('done'); })
+      .catch(() => {})
+      .finally(() => { if (alive) setChecking(false); });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const run = async () => {
     if (add && isEvm && !chain) return;
     setSt('busy');
@@ -188,10 +207,18 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
             body: JSON.stringify({ walletAddress: d.address, chain: isEvm ? chain : 'solana', label: d.label }),
           })
         : await authedFetch('/api/watchlist?walletAddress=' + encodeURIComponent(d.address), { method: 'DELETE' });
-      if (!r.ok) throw new Error(r.status === 401 ? 'Please sign in first' : 'Failed (' + r.status + ')');
+      if (!r.ok) {
+        let det = '';
+        try { det = String((await r.json())?.details ?? ''); } catch {}
+        throw new Error(r.status === 401 ? 'Please sign in first' : 'Failed (' + r.status + ')' + (det ? ': ' + det : ''));
+      }
+      const saved = await isSaved();
+      if (add ? !saved : saved) {
+        throw new Error(add ? 'Server said OK but the wallet is not in your watchlist' : 'Server said OK but the wallet is still in your watchlist');
+      }
       setSt('done');
     } catch (e) {
-      setErr(String((e as any)?.message ?? e).slice(0, 100));
+      setErr(String((e as any)?.message ?? e).slice(0, 180));
       setSt('error');
     }
   };
@@ -236,7 +263,7 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
         <div className="mt-2 flex items-center gap-2">
           <button
             type="button"
-            disabled={st === 'busy' || (add && isEvm && !chain)}
+            disabled={st === 'busy' || checking || (add && isEvm && !chain)}
             onClick={() => void run()}
             className={'inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-white active:scale-95 disabled:opacity-40 ' + (add ? 'bg-bbl-accent' : 'bg-rose-500')}
           >
