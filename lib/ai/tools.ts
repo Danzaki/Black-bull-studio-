@@ -12,7 +12,7 @@ export type EvmRiskCard = {
 
 export type WatchConfirmCard = {
   kind: 'watch-confirm';
-  data: { action: 'add' | 'remove'; address: string; chain: 'solana' | 'bsc' | 'base'; label: string };
+  data: { action: 'add' | 'remove'; address: string; chain: 'solana' | 'evm'; label: string };
 };
 
 export type TrendingCard = {

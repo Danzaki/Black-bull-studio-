@@ -171,9 +171,12 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
   const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [err, setErr] = useState('');
   const add = d.action === 'add';
+  const isEvm = d.chain === 'evm';
+  const [chain, setChain] = useState<'base' | 'bsc' | null>(null);
   const short = d.address.slice(0, 6) + '…' + d.address.slice(-4);
 
   const run = async () => {
+    if (add && isEvm && !chain) return;
     setSt('busy');
     setErr('');
     try {
@@ -181,7 +184,7 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
         ? await authedFetch('/api/watchlist', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ walletAddress: d.address, chain: d.chain, label: d.label }),
+            body: JSON.stringify({ walletAddress: d.address, chain: isEvm ? chain : 'solana', label: d.label }),
           })
         : await authedFetch('/api/watchlist?walletAddress=' + encodeURIComponent(d.address), { method: 'DELETE' });
       if (!r.ok) throw new Error(r.status === 401 ? 'Please sign in first' : 'Failed (' + r.status + ')');
@@ -198,7 +201,22 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
         {add ? 'Follow wallet' : 'Unfollow wallet'}
       </p>
       <p className="mt-1 text-sm font-medium">{d.label || 'Wallet'}</p>
-      <p className="text-[11px] text-bbl-muted">{short} · {d.chain}</p>
+      <p className="text-[11px] text-bbl-muted">{short} · {isEvm ? 'EVM' : 'Solana'}</p>
+      {add && isEvm && st !== 'done' && (
+        <div className="mt-2 flex items-center gap-2">
+          <span className="text-[11px] text-bbl-muted">Chain:</span>
+          {(['base', 'bsc'] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setChain(c)}
+              className={'rounded-full border px-3 py-1 text-xs font-medium active:scale-95 ' + (chain === c ? 'border-bbl-accent bg-bbl-accent text-white' : 'border-bbl-text/20')}
+            >
+              {c === 'base' ? 'Base' : 'BSC'}
+            </button>
+          ))}
+        </div>
+      )}
       {st === 'done' ? (
         <p className="mt-2 flex items-center gap-1 text-xs font-medium text-green-500">
           <Check className="h-3.5 w-3.5" /> {add ? 'Wallet followed' : 'Wallet removed'}
@@ -207,7 +225,7 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
         <div className="mt-2 flex items-center gap-2">
           <button
             type="button"
-            disabled={st === 'busy'}
+            disabled={st === 'busy' || (add && isEvm && !chain)}
             onClick={() => void run()}
             className={'inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-white active:scale-95 disabled:opacity-40 ' + (add ? 'bg-bbl-accent' : 'bg-rose-500')}
           >
