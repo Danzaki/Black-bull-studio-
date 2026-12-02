@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     const apiKey = process.env.BIRDEYE_API_KEY;
 
     if (!apiKey) {
-      return NextResponse.json({ holdings: [] });
+      return NextResponse.json({ holdings: [], reason: 'no_birdeye_key' });
     }
 
     const response = await fetch(
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     );
 
     if (!response.ok) {
-      return NextResponse.json({ holdings: [] });
+      return NextResponse.json({ holdings: [], reason: 'birdeye_http_' + response.status });
     }
 
     const resData = await response.json();
