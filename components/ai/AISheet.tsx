@@ -122,8 +122,8 @@ export default function AISheet() {
         router.push('/studio?remix=' + encodeURIComponent(a.prompt));
         break;
       case 'open_token':
-        router.push('/terminal/token/' + a.mint);
-        break;
+        void send('Analyze this token: ' + a.mint + '. Show market data and the security check.');
+        return;
       case 'navigate':
         router.push(a.path);
         break;

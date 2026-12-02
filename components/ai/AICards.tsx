@@ -1,6 +1,7 @@
 'use client';
 import { AlertTriangle, Check, ExternalLink, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { AICard, ToolStep } from '@/lib/ai/tools';
+import { useAI } from './AIProvider';
 
 function usd(v: number | null) {
   if (v === null || !Number.isFinite(v)) return '—';
@@ -127,6 +128,43 @@ function EvmRiskCard({ d }: { d: Extract<AICard, { kind: 'evm-risk' }>['data'] }
   );
 }
 
+function TrendingCard({ d }: { d: Extract<AICard, { kind: 'trending' }>['data'] }) {
+  const { send, busy } = useAI();
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">
+        {d.category === 'new' ? 'New pools' : 'Trending now'}
+      </p>
+      <ul className="mt-2 divide-y divide-bbl-text/10">
+        {d.tokens.map((t) => {
+          const ch = t.change24hPct;
+          return (
+            <li key={t.mint} className="flex items-center justify-between gap-2 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{t.pool}</p>
+                <p className="text-[11px] text-bbl-muted">
+                  {price(t.priceUsd)} · Liq {usd(t.liquidityUsd)}
+                  {ch !== null && (
+                    <span className={ch >= 0 ? ' text-green-500' : ' text-rose-500'}> · {ch >= 0 ? '+' : ''}{ch.toFixed(1)}%</span>
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void send('Analyze this token: ' + t.mint + '. Show market data and the security check.')}
+                className="shrink-0 rounded-lg bg-bbl-accent px-2.5 py-1 text-xs font-semibold text-white active:scale-95 disabled:opacity-40"
+              >
+                Analyze
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AICard[] }) {
   if (!steps?.length && !cards?.length) return null;
   return (
@@ -144,7 +182,7 @@ export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AI
         </ul>
       )}
       {cards?.map((c, i) =>
-        c.kind === 'market' ? <MarketCard key={i} d={c.data} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
+        c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
       )}
     </div>
   );

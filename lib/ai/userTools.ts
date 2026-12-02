@@ -112,7 +112,18 @@ export const USER_TOOLS: Tool[] = [
           createdAt: clean(at.pool_created_at, 30),
         };
       });
-      return { data: { category: cat, tokens: list } };
+      return {
+        data: { category: cat, tokens: list },
+        card: {
+          kind: 'trending',
+          data: {
+            category: cat,
+            tokens: list
+              .filter((t) => t.mint)
+              .map((t) => ({ pool: t.pool, mint: t.mint as string, priceUsd: t.priceUsd, liquidityUsd: t.liquidityUsd, change24hPct: t.change24hPct })),
+          },
+        },
+      };
     },
   },
   {

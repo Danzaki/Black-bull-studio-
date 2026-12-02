@@ -10,8 +10,17 @@ export type EvmRiskCard = {
   };
 };
 
+export type TrendingCard = {
+  kind: 'trending';
+  data: {
+    category: string;
+    tokens: { pool: string; mint: string; priceUsd: number | null; liquidityUsd: number | null; change24hPct: number | null }[];
+  };
+};
+
 export type AICard =
   | EvmRiskCard
+  | TrendingCard
   | {
       kind: 'market';
       data: {
