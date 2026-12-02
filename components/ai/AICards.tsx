@@ -170,6 +170,7 @@ function TrendingCard({ d }: { d: Extract<AICard, { kind: 'trending' }>['data'] 
 function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>['data'] }) {
   const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [err, setErr] = useState('');
+  const { send, busy } = useAI();
   const add = d.action === 'add';
   const isEvm = d.chain === 'evm';
   const [chain, setChain] = useState<'base' | 'bsc' | null>(null);
@@ -218,9 +219,19 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
         </div>
       )}
       {st === 'done' ? (
-        <p className="mt-2 flex items-center gap-1 text-xs font-medium text-green-500">
-          <Check className="h-3.5 w-3.5" /> {add ? 'Wallet followed' : 'Wallet removed'}
-        </p>
+        <div className="mt-2 flex items-center gap-3">
+          <p className="flex items-center gap-1 text-xs font-medium text-green-500">
+            <Check className="h-3.5 w-3.5" /> {add ? 'Wallet followed' : 'Wallet removed'}
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void send('Show my watched wallets')}
+            className="rounded-lg border border-bbl-text/20 px-2.5 py-1 text-xs font-medium active:scale-95 disabled:opacity-40"
+          >
+            Show my watchlist
+          </button>
+        </div>
       ) : (
         <div className="mt-2 flex items-center gap-2">
           <button
