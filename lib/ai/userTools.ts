@@ -9,9 +9,9 @@ const num = (v: unknown) => {
   return v !== null && v !== undefined && v !== '' && Number.isFinite(n) ? n : null;
 };
 
-async function getJson(url: string, signal?: AbortSignal, authed = false) {
+async function getJson(url: string, signal?: AbortSignal, authed = false, timeoutMs = 12000) {
   const c = new AbortController();
-  const t = setTimeout(() => c.abort(), 12000);
+  const t = setTimeout(() => c.abort(), timeoutMs);
   const onAbort = () => c.abort();
   signal?.addEventListener('abort', onAbort);
   try {
@@ -116,7 +116,17 @@ export const USER_TOOLS: Tool[] = [
       if (!SOL.test(address)) throw new Error('invalid Solana address');
       const j = await getJson('/api/wallet-holdings?address=' + address, signal);
       const items: any[] = Array.isArray(j?.holdings) ? j.holdings : [];
-      if (!items.length) return { data: { holdings: [], note: 'No holdings found (empty wallet or data source unavailable).' } };
+      if (!items.length) {
+        const reason = typeof j?.reason === 'string' ? j.reason : '';
+        return {
+          data: {
+            holdings: [],
+            note: reason
+              ? 'The holdings data source is unavailable (' + reason + '). Do NOT say the wallet is empty.'
+              : 'No holdings found: the wallet may be empty.',
+          },
+        };
+      }
       const norm = items
         .map((h) => ({
           symbol: clean(h?.symbol, 20), name: clean(h?.name, 40), mint: clean(h?.mint, 50),
@@ -185,7 +195,7 @@ export const USER_TOOLS: Tool[] = [
     description: 'Most recent large trades recorded on Solana: wallet, side, token, USD amount, time.',
     parameters: Schema.object({ properties: {} }),
     run: async (_a, signal) => {
-      const j = await getJson('/api/terminal/whales', signal);
+      const j = await getJson('/api/terminal/whales', signal, false, 30000);
       const src: any[] = Array.isArray(j?.trades) ? j.trades : [];
       const arr: any[] = src.map((t) => ({
         walletAddress: t?.traderAddress ?? '',
