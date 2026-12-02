@@ -1,0 +1,430 @@
+.
+├── LICENSE
+├── README.md
+├── __tests__
+│   └── sniperWalletCrypto.test.ts
+├── app
+│   ├── (main)
+│   │   ├── bookmarks
+│   │   ├── chat
+│   │   ├── community
+│   │   ├── error.tsx
+│   │   ├── explore
+│   │   ├── get-verified
+│   │   ├── layout.tsx
+│   │   ├── notifications
+│   │   ├── profile
+│   │   ├── promote
+│   │   ├── search
+│   │   ├── studio
+│   │   ├── template.tsx
+│   │   └── users
+│   ├── about
+│   │   └── page.tsx
+│   ├── api
+│   │   ├── ai
+│   │   ├── ai-meme
+│   │   ├── base-links
+│   │   ├── base-og
+│   │   ├── base-radar
+│   │   ├── base-stock-holdings
+│   │   ├── base-stocks
+│   │   ├── base-track
+│   │   ├── base-wallet
+│   │   ├── bull
+│   │   ├── chain
+│   │   ├── copytrade
+│   │   ├── cron
+│   │   ├── evm-swap
+│   │   ├── evm-wallet
+│   │   ├── farcaster
+│   │   ├── gas
+│   │   ├── helius
+│   │   ├── holders
+│   │   ├── moderate
+│   │   ├── news
+│   │   ├── promote
+│   │   ├── promotions
+│   │   ├── pump-tokens
+│   │   ├── rpc
+│   │   ├── save-push-token
+│   │   ├── scan
+│   │   ├── security
+│   │   ├── send-notification
+│   │   ├── smart-money
+│   │   ├── sniper
+│   │   ├── sol-quote
+│   │   ├── solana-tokens
+│   │   ├── sports
+│   │   ├── stock-cost
+│   │   ├── stock-watchlist
+│   │   ├── terminal
+│   │   ├── token
+│   │   ├── verify-payment
+│   │   ├── version
+│   │   ├── wallet
+│   │   ├── wallet-holdings
+│   │   ├── wallet-token-stats
+│   │   ├── watchlist
+│   │   └── whales
+│   ├── apple-icon.tsx
+│   ├── auth
+│   │   ├── callback
+│   │   ├── forgot-password
+│   │   ├── onboarding
+│   │   ├── reset-password
+│   │   ├── sign-in
+│   │   └── sign-up
+│   ├── base
+│   │   ├── layout.tsx
+│   │   ├── page.tsx
+│   │   └── t
+│   ├── comment
+│   │   └── [id]
+│   ├── create-post
+│   │   └── page.tsx
+│   ├── dev
+│   │   ├── ai-eval
+│   │   ├── layout.tsx
+│   │   └── ui
+│   ├── disclaimer
+│   │   └── page.tsx
+│   ├── discover
+│   │   └── page.tsx
+│   ├── error.tsx
+│   ├── global-error.tsx
+│   ├── globals.css
+│   ├── icon.tsx
+│   ├── icons
+│   │   └── [size]
+│   ├── layout.tsx
+│   ├── manifest.ts
+│   ├── menu
+│   │   └── page.tsx
+│   ├── not-found.tsx
+│   ├── offline
+│   │   └── page.tsx
+│   ├── page.tsx
+│   ├── post
+│   │   └── [id]
+│   ├── privacy
+│   │   └── page.tsx
+│   ├── settings
+│   │   ├── blocked
+│   │   └── page.tsx
+│   ├── terminal
+│   │   ├── about
+│   │   ├── disclaimer
+│   │   ├── evm-token
+│   │   ├── evm-wallet
+│   │   ├── notifications
+│   │   ├── page.tsx
+│   │   ├── preferences
+│   │   ├── privacy
+│   │   ├── search
+│   │   ├── security
+│   │   ├── settings
+│   │   ├── terms
+│   │   ├── token
+│   │   ├── wallet
+│   │   └── wallet-manager
+│   └── terms
+│       └── page.tsx
+├── blackbull-ultra-execute.sh
+├── build.log
+├── components
+│   ├── AboutContent.tsx
+│   ├── DisclaimerContent.tsx
+│   ├── ImageLightbox.tsx
+│   ├── LegalContent.tsx
+│   ├── NotificationToggle.tsx
+│   ├── OfflineSync.tsx
+│   ├── OnboardingGuard.tsx
+│   ├── OnlineRefresh.tsx
+│   ├── PostingBanner.tsx
+│   ├── PromoteBasePay.tsx
+│   ├── PushListener.tsx
+│   ├── SWRegister.tsx
+│   ├── ThemeSwitch.tsx
+│   ├── ToastProvider.tsx
+│   ├── ai
+│   │   ├── AIAssistButton.tsx
+│   │   ├── AIBadge.tsx
+│   │   ├── AIBioButton.tsx
+│   │   ├── AIButton.tsx
+│   │   ├── AICards.tsx
+│   │   ├── AIFeedback.tsx
+│   │   ├── AIHeaderButton.tsx
+│   │   ├── AIMarkdown.tsx
+│   │   ├── AIProvider.tsx
+│   │   ├── AIRoot.tsx
+│   │   ├── AISheet.tsx
+│   │   ├── AIShell.tsx
+│   │   ├── AIWriteMenu.tsx
+│   │   ├── AskAITrigger.tsx
+│   │   ├── ShareComposer.tsx
+│   │   └── ThinkingDots.tsx
+│   ├── auth
+│   │   ├── AuthCard.tsx
+│   │   ├── AuthLayout.tsx
+│   │   ├── AuthPageNotice.tsx
+│   │   ├── DateOfBirthPicker.tsx
+│   │   ├── OtpVerify.tsx
+│   │   └── SocialButtons.tsx
+│   ├── base
+│   │   ├── AiButton.tsx
+│   │   ├── BubbleCloud.tsx
+│   │   ├── CommunityPosts.tsx
+│   │   ├── FarcasterCasts.tsx
+│   │   ├── LinksMap.tsx
+│   │   ├── RadarFeed.tsx
+│   │   ├── StockPortfolio.tsx
+│   │   ├── StocksTab.tsx
+│   │   └── WalletCheck.tsx
+│   ├── chat
+│   │   └── FollowBackButton.tsx
+│   ├── community
+│   │   ├── CommentCard.tsx
+│   │   ├── CommentSection.tsx
+│   │   ├── EvmTokenCard.tsx
+│   │   ├── ExpandableText.tsx
+│   │   ├── PollComposer.tsx
+│   │   ├── PostCard.tsx
+│   │   ├── PostImages.tsx
+│   │   ├── PostMenuSheet.tsx
+│   │   ├── PostPoll.tsx
+│   │   ├── PromotedPost.tsx
+│   │   ├── PullToRefresh.tsx
+│   │   ├── QuoteActions.tsx
+│   │   ├── QuoteComposer.tsx
+│   │   ├── RepostMenu.tsx
+│   │   ├── TokenCard.tsx
+│   │   ├── UserListItem.tsx
+│   │   ├── ZoomImage.tsx
+│   │   └── icons.tsx
+│   ├── explore
+│   │   ├── FixtureCards.tsx
+│   │   ├── NewsList.tsx
+│   │   ├── TodayNews.tsx
+│   │   └── TrendingList.tsx
+│   ├── icons
+│   │   └── BlackBullLogo.tsx
+│   ├── layout
+│   │   ├── AppShell.tsx
+│   │   ├── Sidebar.tsx
+│   │   ├── SubTabs.tsx
+│   │   ├── TerminalLayout.tsx
+│   │   └── TerminalPageHeader.tsx
+│   ├── onboarding
+│   │   ├── AvatarPicker.tsx
+│   │   └── SuggestedFollows.tsx
+│   ├── profile
+│   │   ├── EditProfileModal.tsx
+│   │   └── ImageCropper.tsx
+│   ├── providers
+│   │   └── QueryProvider.tsx
+│   ├── studio
+│   │   ├── AspectRatioSelector.tsx
+│   │   ├── AssetManager.tsx
+│   │   ├── BullPanel.tsx
+│   │   ├── PromptBuilder.tsx
+│   │   ├── PromptEditor.tsx
+│   │   ├── PromptLibrary.tsx
+│   │   ├── StudioAIPanel.tsx
+│   │   └── StyleSelector.tsx
+│   ├── terminal
+│   │   ├── AutoSniperMEV.tsx
+│   │   ├── ChainGate.tsx
+│   │   ├── ChainSelector.tsx
+│   │   ├── ChainTrendingList.tsx
+│   │   ├── CopyTradingEngine.tsx
+│   │   ├── EmbeddedWalletCard.tsx
+│   │   ├── EvmFollowing.tsx
+│   │   ├── EvmHolderBubbles.tsx
+│   │   ├── EvmLeaderboard.tsx
+│   │   ├── EvmSignalFeed.tsx
+│   │   ├── EvmTradeSheet.tsx
+│   │   ├── EvmWalletCard.tsx
+│   │   ├── EvmWalletModal.tsx
+│   │   ├── EvmWalletStatsModal.tsx
+│   │   ├── EvmWhaleTracker.tsx
+│   │   ├── LivePositionsTracker.tsx
+│   │   ├── MarketDiscovery.tsx
+│   │   ├── NewPairsRadar.tsx
+│   │   ├── PriorityFeeSettings.tsx
+│   │   ├── SetAlertModal.tsx
+│   │   ├── SignalFeed.tsx
+│   │   ├── SmartMoneyLeaderboard.tsx
+│   │   ├── SolanaOrderBook.tsx
+│   │   ├── SolanaTradeHistory.tsx
+│   │   ├── SolanaTradingChart.tsx
+│   │   ├── TokenHeaderMetrics.tsx
+│   │   ├── TokenHolderVisualizer.tsx
+│   │   ├── TokenSecurityScanner.tsx
+│   │   ├── TokenTradeSheet.tsx
+│   │   ├── TrendingTokensWidget.tsx
+│   │   ├── WalletModal.tsx
+│   │   ├── WalletSnapshotHeader.tsx
+│   │   ├── WalletTokenStatsModal.tsx
+│   │   ├── WatchlistManager.tsx
+│   │   ├── WebSocketLiveBadge.tsx
+│   │   ├── WhaleTracker.tsx
+│   │   ├── WithdrawButton.tsx
+│   │   └── token-tabs
+│   └── ui
+│       ├── BottomNav.tsx
+│       ├── ChainChips.tsx
+│       ├── DevUiPreview.tsx
+│       ├── EmptyState.tsx
+│       ├── SecurityChips.tsx
+│       ├── Skeletons.tsx
+│       ├── TokenRow.tsx
+│       └── format.ts
+├── context
+│   ├── AuthContext.tsx
+│   ├── NotificationContext.tsx
+│   └── WalletSessionContext.tsx
+├── docs
+│   ├── STOCKS_ROADMAP.md
+│   └── ai_feedback.sql
+├── hooks
+│   ├── useAI.ts
+│   ├── useChainOHLCV.ts
+│   ├── useChainToken.ts
+│   ├── useChainTrades.ts
+│   ├── useChainTrending.ts
+│   ├── useConversations.ts
+│   ├── useCurveCandles.ts
+│   ├── useCurveDetails.ts
+│   ├── useCurveStats.ts
+│   ├── useFeed.ts
+│   ├── useFollow.ts
+│   ├── useFollowingIds.ts
+│   ├── useHiddenUsers.ts
+│   ├── useLivePrices.ts
+│   ├── useNewPairs.ts
+│   ├── usePoolDetails.ts
+│   ├── usePromoted.ts
+│   ├── usePumpTokens.ts
+│   ├── useRugCheck.ts
+│   ├── useSignalFeed.ts
+│   ├── useSmartMoney.ts
+│   ├── useSolanaPrice.ts
+│   ├── useSolanaWebSocket.ts
+│   ├── useTokenOHLCV.ts
+│   ├── useTokenTrades.ts
+│   ├── useTrendingTokens.ts
+│   ├── useWalletHoldings.ts
+│   ├── useWatchlist.ts
+│   └── useWhaleActivity.ts
+├── indexer
+│   └── pairs.mjs
+├── instrumentation-client.ts
+├── instrumentation.ts
+├── lib
+│   ├── ai
+│   │   ├── actions.ts
+│   │   ├── agent.ts
+│   │   ├── appCheck.ts
+│   │   ├── chatSystem.ts
+│   │   ├── contextStore.ts
+│   │   ├── engine.ts
+│   │   ├── evmTools.ts
+│   │   ├── intent.ts
+│   │   ├── modelOverride.ts
+│   │   ├── prompts.ts
+│   │   ├── route.ts
+│   │   ├── target.ts
+│   │   ├── tools.ts
+│   │   └── userTools.ts
+│   ├── authedFetch.ts
+│   ├── avatarImage.tsx
+│   ├── baseAiContext.ts
+│   ├── basePayment.ts
+│   ├── baseRisk.ts
+│   ├── baseStocks.ts
+│   ├── baseTrack.ts
+│   ├── brandIcon.tsx
+│   ├── builderCode.ts
+│   ├── bull.ts
+│   ├── bullServer.ts
+│   ├── chains
+│   │   ├── ChainContext.tsx
+│   │   └── index.ts
+│   ├── chat
+│   │   └── fetchConversations.ts
+│   ├── commentsRealtime.ts
+│   ├── compressImage.ts
+│   ├── custodialWallet.ts
+│   ├── ensureWallet.ts
+│   ├── evmCustodial.ts
+│   ├── evmSwap.ts
+│   ├── evmWallet.ts
+│   ├── feed
+│   │   ├── fetchFeedPage.ts
+│   │   ├── fetchRankedFeedPage.ts
+│   │   ├── rank.ts
+│   │   └── types.ts
+│   ├── feedCache.ts
+│   ├── firebaseAdmin.ts
+│   ├── firebaseClient.ts
+│   ├── hiddenUsers.ts
+│   ├── likesRealtime.ts
+│   ├── moderateContent.ts
+│   ├── nextRedirect.ts
+│   ├── notify.ts
+│   ├── offlineQueue.ts
+│   ├── onboardingUtils.ts
+│   ├── parseMentions.tsx
+│   ├── postLocalStore.ts
+│   ├── postingStore.ts
+│   ├── rateLimit.ts
+│   ├── rpcClient.ts
+│   ├── sniperWalletCrypto.ts
+│   ├── solPrice.ts
+│   ├── solanaPayment.ts
+│   ├── stockSectors.ts
+│   ├── stockWatch.ts
+│   ├── supabase
+│   │   └── auth.ts
+│   ├── supabaseClient.ts
+│   ├── supabaseServer.ts
+│   ├── theme.ts
+│   ├── toSnapshot.ts
+│   ├── usMarket.ts
+│   ├── useCashtagMint.ts
+│   ├── useQuotedMap.ts
+│   └── withRetry.ts
+├── lint.log
+├── middleware.ts
+├── next-env.d.ts
+├── next.config.mjs
+├── package-lock.json
+├── package.json
+├── postcss.config.js
+├── public
+│   ├── brand
+│   └── firebase-messaging-sw.js
+├── services
+│   └── ai
+│       ├── generateImage.ts
+│       └── promptBuilder.ts
+├── skills-lock.json
+├── structure.txt
+├── tailwind.config.ts
+├── tsconfig.json
+├── tsconfig.node.json
+├── tsconfig.tsbuildinfo
+├── types
+│   ├── community.ts
+│   ├── gas.ts
+│   ├── holders.ts
+│   ├── index.d.ts
+│   ├── navigation.ts
+│   ├── security.ts
+│   ├── sniper.ts
+│   ├── terminal.ts
+│   └── ui.ts
+└── vitest.config.mts
+
+135 directories, 293 files
