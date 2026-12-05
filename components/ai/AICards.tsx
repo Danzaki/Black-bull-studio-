@@ -269,6 +269,13 @@ export function ImageConfirmCard({ d }: { d: Extract<AICard, { kind: 'image-conf
         <div className="mt-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={url} alt={d.prompt} className="w-full rounded-lg object-cover" style={{ aspectRatio: d.aspectRatio.replace(':', ' / ') }} />
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('bb:ai-share', { detail: { text: '', imageUrl: url } }))}
+            className="mr-3 mt-2 inline-flex items-center gap-1 rounded-lg bg-bbl-accent px-3 py-1.5 text-xs font-semibold text-white active:scale-95"
+          >
+            Post to feed
+          </button>
           <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs underline">
             Open / save <ExternalLink className="h-3 w-3" />
           </a>

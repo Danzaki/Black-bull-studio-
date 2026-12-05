@@ -17,7 +17,7 @@ const SHARE_SYSTEM =
   SYSTEM_BASE +
   '\n\nTask: turn the analysis below into ONE short social post (max 280 characters) for the Black Bull community. Keep the token name, the risk level and one or two key numbers exactly as given. Do not give buy or sell advice and do not promise anything. Return ONLY the post text.';
 
-export type ShareDetail = { text?: string; source?: string; mint?: string | null };
+export type ShareDetail = { text?: string; source?: string; mint?: string | null; imageUrl?: string };
 
 // The token card is attached ONLY with a Solana mint that came from the TOOL RESULTS of this answer,
 // never from text the model wrote.
@@ -51,6 +51,7 @@ export default function ShareComposer() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [mint, setMint] = useState<string | null>(null);
+  const [img, setImg] = useState<string | null>(null);
   const [attach, setAttach] = useState(true);
   const [disclaimer, setDisclaimer] = useState(true);
   const [gen, setGen] = useState(false);
@@ -93,7 +94,9 @@ export default function ShareComposer() {
       setErr(null);
       setEngine(null);
       setAttach(true);
-      setMint(d.mint ?? (target?.kind === 'sol' ? target.address : null));
+      setImg(typeof d.imageUrl === 'string' && d.imageUrl.startsWith('https://') ? d.imageUrl : null);
+      setDisclaimer(!d.imageUrl);
+      setMint(d.imageUrl ? null : d.mint ?? (target?.kind === 'sol' ? target.address : null));
       if (typeof d.text === 'string') setText(d.text.slice(0, MAX_VERIFIED));
       else if (typeof d.source === 'string' && d.source.trim()) {
         setText('');
@@ -111,7 +114,7 @@ export default function ShareComposer() {
   const base = text.trim();
   const final = disclaimer && base && !base.includes('Not financial advice') ? base + '\n\n' + DISCLAIMER : base;
   const tooLong = final.length > MAX;
-  const canPost = !!userId && !gen && !sent && final.length > 0 && !tooLong;
+  const canPost = !!userId && !gen && !sent && (final.length > 0 || !!img) && !tooLong;
 
   function close() {
     ctrl.current?.abort();
@@ -121,7 +124,7 @@ export default function ShareComposer() {
 
   function post() {
     if (!canPost) return;
-    startPosting({ text: final, imageUrls: [], tokenMint: attach && mint ? mint : null, poll: null });
+    startPosting({ text: final, imageUrls: img ? [img] : [], tokenMint: attach && mint ? mint : null, poll: null });
     setSent(true);
   }
 
@@ -152,6 +155,10 @@ export default function ShareComposer() {
       ) : (
         <>
           <p className="mt-1 text-[11px] text-bbl-muted">Review and edit. Nothing is posted until you tap Post.</p>
+          {img && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={img} alt="Image to post" className="mt-2 max-h-48 w-full rounded-lg object-cover" />
+          )}
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, MAX_VERIFIED))}
