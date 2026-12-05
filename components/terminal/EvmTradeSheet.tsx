@@ -26,8 +26,8 @@ interface Quote {
 }
 
 const BUY_PRESETS: Record<"bsc" | "base", string[]> = {
-  bsc: ["0.05", "0.1", "0.25", "0.5"],
-  base: ["0.002", "0.005", "0.01", "0.025"],
+  bsc: ["0.0005", "0.001", "0.005", "0.02"],
+  base: ["0.0001", "0.0005", "0.002", "0.01"],
 };
 const SELL_PCTS = [25, 50, 75, 100];
 const SLIPPAGES = [50, 100, 300, 1000];

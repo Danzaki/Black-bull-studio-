@@ -43,7 +43,7 @@ export function maxTradeNative(chainId: EvmChainId): number {
   return Number.isFinite(n) && n > 0 ? n : def;
 }
 
-export const FEE_RESERVE: Record<EvmChainId, string> = { bsc: "0.002", base: "0.0003" };
+export const FEE_RESERVE: Record<EvmChainId, string> = { bsc: "0.0007", base: "0.0001" };
 
 interface VeloraOpts {
   chainId: EvmChainId;
