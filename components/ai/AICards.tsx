@@ -453,6 +453,99 @@ function AlertConfirmCard({ d }: { d: Extract<AICard, { kind: 'alert-confirm' }>
   );
 }
 
+function SmartMoneyCard({ d }: { d: Extract<AICard, { kind: 'smart-money' }>['data'] }) {
+  const { send, busy } = useAI();
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">
+        Top wallets · {d.period === '1W' ? 'this week' : d.period}
+      </p>
+      <ul className="mt-2 divide-y divide-bbl-text/10">
+        {d.wallets.map((w) => (
+          <li key={w.address} className="py-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-sm font-medium">{w.address.slice(0, 4)}…{w.address.slice(-4)}</p>
+              <p className={'text-sm font-semibold ' + (w.pnl >= 0 ? 'text-green-500' : 'text-rose-500')}>
+                {(w.pnl >= 0 ? '+' : '-') + usd(Math.abs(w.pnl))}
+              </p>
+            </div>
+            <p className="text-[11px] text-bbl-muted">
+              Vol {usd(w.volume)} · {w.tradeCount} trades{w.tags.length ? ' · ' + w.tags.join(', ') : ''}
+            </p>
+            <div className="mt-1.5 flex gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void send('Follow this wallet: ' + w.address + ' as Smart Money')}
+                className="rounded-lg bg-bbl-accent px-2.5 py-1 text-[11px] font-semibold text-white active:scale-95 disabled:opacity-40"
+              >
+                Follow
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void send('What does wallet ' + w.address + ' hold?')}
+                className="rounded-lg border border-bbl-text/20 px-2.5 py-1 text-[11px] font-medium active:scale-95 disabled:opacity-40"
+              >
+                Holdings
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[10px] text-bbl-muted">Source: Birdeye · past results do not predict future results</p>
+    </div>
+  );
+}
+
+function NewPairsCard({ d }: { d: Extract<AICard, { kind: 'new-pairs' }>['data'] }) {
+  const { send, busy } = useAI();
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">New tokens</p>
+      <ul className="mt-2 divide-y divide-bbl-text/10">
+        {d.pairs.map((p) => (
+          <li key={p.mint} className="flex items-center justify-between gap-2 py-2">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{p.symbol || 'Token'}</p>
+              <p className="truncate text-[11px] text-bbl-muted">{p.name} · {ago(p.createdAt)}</p>
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void send('Analyze this token: ' + p.mint + '. Show market data and the security check.')}
+              className="shrink-0 rounded-lg bg-bbl-accent px-2.5 py-1 text-xs font-semibold text-white active:scale-95 disabled:opacity-40"
+            >
+              Analyze
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[10px] text-rose-500">Brand-new tokens are very risky. Check before you buy.</p>
+    </div>
+  );
+}
+
+function NewsCard({ d }: { d: Extract<AICard, { kind: 'news' }>['data'] }) {
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">Headlines</p>
+      <ul className="mt-2 divide-y divide-bbl-text/10">
+        {d.items.map((n, i) => (
+          <li key={i} className="py-2">
+            <a href={n.link} target="_blank" rel="noopener noreferrer" className="line-clamp-3 text-sm font-medium underline-offset-2 hover:underline">
+              {n.title}
+            </a>
+            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-bbl-muted">
+              {n.source}{n.at ? ' · ' + ago(n.at) : ''} <ExternalLink className="h-3 w-3" />
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>['data'] }) {
   const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [err, setErr] = useState('');
@@ -590,7 +683,7 @@ export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AI
         </ul>
       )}
       {cards?.map((c, i) =>
-        c.kind === 'alert-confirm' ? <AlertConfirmCard key={i} d={c.data} /> : c.kind === 'image-confirm' ? <ImageConfirmCard key={i} d={c.data} /> : c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} risk={riskFor(cards, c.data.mint)} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
+        c.kind === 'smart-money' ? <SmartMoneyCard key={i} d={c.data} /> : c.kind === 'new-pairs' ? <NewPairsCard key={i} d={c.data} /> : c.kind === 'news' ? <NewsCard key={i} d={c.data} /> : c.kind === 'alert-confirm' ? <AlertConfirmCard key={i} d={c.data} /> : c.kind === 'image-confirm' ? <ImageConfirmCard key={i} d={c.data} /> : c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} risk={riskFor(cards, c.data.mint)} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
       )}
     </div>
   );

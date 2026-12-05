@@ -23,6 +23,21 @@ export type WhalesCard = {
   data: { trades: { wallet: string; label: string; side: string; token: string; amountUsd: number | null; time: string }[] };
 };
 
+export type SmartMoneyCard = {
+  kind: 'smart-money';
+  data: { period: string; wallets: { address: string; pnl: number; volume: number; tradeCount: number; tags: string[] }[] };
+};
+
+export type NewPairsCard = {
+  kind: 'new-pairs';
+  data: { pairs: { mint: string; symbol: string; name: string; createdAt: string }[] };
+};
+
+export type NewsCard = {
+  kind: 'news';
+  data: { items: { title: string; link: string; source: string; at: string }[] };
+};
+
 export type AlertConfirmCard = {
   kind: 'alert-confirm';
   data: { mint: string; pool: string; symbol: string; targetPrice: number; direction: 'above' | 'below'; currentPrice: number | null };
@@ -54,6 +69,9 @@ export type AICard =
   | WhalesCard
   | ImageConfirmCard
   | AlertConfirmCard
+  | SmartMoneyCard
+  | NewPairsCard
+  | NewsCard
   | {
       kind: 'market';
       data: {
