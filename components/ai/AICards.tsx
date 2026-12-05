@@ -242,7 +242,7 @@ function WhalesCard({ d }: { d: Extract<AICard, { kind: 'whales' }>['data'] }) {
   );
 }
 
-function ImageConfirmCard({ d }: { d: Extract<AICard, { kind: 'image-confirm' }>['data'] }) {
+export function ImageConfirmCard({ d }: { d: Extract<AICard, { kind: 'image-confirm' }>['data'] }) {
   const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [url, setUrl] = useState('');
   const [err, setErr] = useState('');

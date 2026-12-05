@@ -5,7 +5,7 @@ import { ArrowRight, ArrowUp, Check, Copy, History, Plus, RefreshCw, Share2, Spa
 import { useAI, type ChatMsg } from './AIProvider';
 import AIBadge from './AIBadge';
 import AIMarkdown from './AIMarkdown';
-import { MessageExtras } from './AICards';
+import { MessageExtras, ImageConfirmCard } from './AICards';
 import ThinkingDots from './ThinkingDots';
 import AIFeedback from './AIFeedback';
 import ShareComposer, { PostHereButton, shareFromMessage } from './ShareComposer';
@@ -25,6 +25,13 @@ function hasDraft() {
 }
 
 function ActionCard({ a, onRun }: { a: AIAction; onRun: (a: AIAction) => void }) {
+  if (a.type === 'studio_prompt') {
+    return (
+      <div className="mt-2">
+        <ImageConfirmCard d={{ prompt: a.prompt, style: 'illustration', aspectRatio: '1:1' }} />
+      </div>
+    );
+  }
   const d = describeAction(a);
   return (
     <div className="mt-2 rounded-xl border border-bbl-text/15 p-3">
