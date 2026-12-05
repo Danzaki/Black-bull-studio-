@@ -23,6 +23,11 @@ export type WhalesCard = {
   data: { trades: { wallet: string; label: string; side: string; token: string; amountUsd: number | null; time: string }[] };
 };
 
+export type AlertConfirmCard = {
+  kind: 'alert-confirm';
+  data: { mint: string; pool: string; symbol: string; targetPrice: number; direction: 'above' | 'below'; currentPrice: number | null };
+};
+
 export type ImageConfirmCard = {
   kind: 'image-confirm';
   data: { prompt: string; style: string; aspectRatio: string };
@@ -48,6 +53,7 @@ export type AICard =
   | HoldingsCard
   | WhalesCard
   | ImageConfirmCard
+  | AlertConfirmCard
   | {
       kind: 'market';
       data: {

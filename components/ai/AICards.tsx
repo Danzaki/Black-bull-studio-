@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { useAI } from './AIProvider';
 import { authedFetch } from '@/lib/authedFetch';
 import { generateImage } from '@/services/ai/generateImage';
+import { useNotifications } from '@/context/NotificationContext';
+import { getSupabaseClient } from '@/lib/supabaseClient';
 import dynamic from 'next/dynamic';
 import { rpcFetch } from '@/lib/rpcClient';
 
@@ -378,6 +380,79 @@ export function ImageConfirmCard({ d }: { d: Extract<AICard, { kind: 'image-conf
   );
 }
 
+function AlertConfirmCard({ d }: { d: Extract<AICard, { kind: 'alert-confirm' }>['data'] }) {
+  const { createAlert } = useNotifications();
+  const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+  const [err, setErr] = useState('');
+  const [checking, setChecking] = useState(true);
+  const above = d.direction === 'above';
+  const instant = d.currentPrice !== null && (above ? d.currentPrice >= d.targetPrice : d.currentPrice <= d.targetPrice);
+  const tp = '$' + String(Number(d.targetPrice.toPrecision(6)));
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const sb = getSupabaseClient();
+        const { data: { user } } = await sb.auth.getUser();
+        if (!user) return;
+        const { data } = await sb
+          .from('price_alerts').select('id')
+          .eq('user_id', user.id).eq('mint', d.mint).eq('direction', d.direction)
+          .eq('target_price', d.targetPrice).eq('triggered', false).limit(1);
+        if (alive && data && data.length > 0) setSt('done');
+      } catch {
+      } finally {
+        if (alive) setChecking(false);
+      }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const run = async () => {
+    setSt('busy');
+    setErr('');
+    const r = await createAlert({ mint: d.mint, poolAddress: d.pool, symbol: d.symbol, targetPrice: d.targetPrice, direction: d.direction });
+    if (r.success) setSt('done');
+    else {
+      setErr(String(r.error ?? 'Failed').slice(0, 120));
+      setSt('error');
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">Price alert</p>
+      <p className="mt-1 text-sm font-medium">{d.symbol || 'Token'} {above ? 'goes above' : 'goes below'} {tp}</p>
+      <p className="text-[11px] text-bbl-muted">
+        {d.currentPrice !== null ? 'Now ' + price(d.currentPrice) + ' · ' : ''}You are notified inside the app while it is open
+      </p>
+      {instant && st !== 'done' && (
+        <p className="mt-1 text-[11px] text-amber-500">The price is already {above ? 'above' : 'below'} this target, so it will trigger right away.</p>
+      )}
+      {st === 'done' ? (
+        <p className="mt-2 flex items-center gap-1 text-xs font-medium text-green-500">
+          <Check className="h-3.5 w-3.5" /> Alert set
+        </p>
+      ) : (
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            disabled={st === 'busy' || checking}
+            onClick={() => void run()}
+            className="inline-flex items-center gap-1 rounded-lg bg-bbl-accent px-3 py-1.5 text-xs font-semibold text-white active:scale-95 disabled:opacity-40"
+          >
+            {st === 'busy' && <Loader2 className="h-3 w-3 animate-spin" />}
+            Confirm alert
+          </button>
+          {st === 'error' && <span className="text-[11px] text-rose-500">{err}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>['data'] }) {
   const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [err, setErr] = useState('');
@@ -515,7 +590,7 @@ export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AI
         </ul>
       )}
       {cards?.map((c, i) =>
-        c.kind === 'image-confirm' ? <ImageConfirmCard key={i} d={c.data} /> : c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} risk={riskFor(cards, c.data.mint)} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
+        c.kind === 'alert-confirm' ? <AlertConfirmCard key={i} d={c.data} /> : c.kind === 'image-confirm' ? <ImageConfirmCard key={i} d={c.data} /> : c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} risk={riskFor(cards, c.data.mint)} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
       )}
     </div>
   );
