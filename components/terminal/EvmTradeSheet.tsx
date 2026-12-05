@@ -15,6 +15,7 @@ interface Props {
   token: { address: string; symbol: string };
   initialMode: Mode;
   onClose: () => void;
+  noOneTap?: boolean;
 }
 
 interface Quote {
@@ -39,12 +40,12 @@ async function authHeader(): Promise<Record<string, string>> {
   return { Authorization: `Bearer ${t}` };
 }
 
-export default function EvmTradeSheet({ chainId, chainName, nativeSymbol, token, initialMode, onClose }: Props) {
+export default function EvmTradeSheet({ chainId, chainName, nativeSymbol, token, initialMode, onClose, noOneTap }: Props) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [buyAmt, setBuyAmt] = useState(BUY_PRESETS[chainId][1]);
   const [pct, setPct] = useState(50);
   const [slippage, setSlippage] = useState(100);
-  const [oneTap, setOneTap] = useState(true);
+  const [oneTap, setOneTap] = useState(!noOneTap);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteErr, setQuoteErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -158,14 +159,14 @@ export default function EvmTradeSheet({ chainId, chainName, nativeSymbol, token,
     setBuyAmt(a);
     setDone(null);
     setError("");
-    if (oneTap) void execute({ amount: a });
+    if (oneTap && !noOneTap) void execute({ amount: a });
   }
 
   function pickPct(p: number) {
     setPct(p);
     setDone(null);
     setError("");
-    if (oneTap) void execute({ pct: p });
+    if (oneTap && !noOneTap) void execute({ pct: p });
   }
 
   const outSymbol = mode === "BUY" ? token.symbol : nativeSymbol;

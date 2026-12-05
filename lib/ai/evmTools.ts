@@ -75,7 +75,7 @@ export const EVM_TOOLS: Tool[] = [
         card: {
           kind: 'market',
           data: {
-            mint: address, symbol: data.symbol, name: data.name, priceUsd: data.priceUsd, liquidityUsd: data.liquidityUsd,
+            mint: address, chain, symbol: data.symbol, name: data.name, priceUsd: data.priceUsd, liquidityUsd: data.liquidityUsd,
             marketCap: data.marketCap, change24h: data.change24hPct, volume24h: data.volume24hUsd,
             dex: NAMES[chain], url: explorerTokenUrl(chain, address), source: 'GeckoTerminal',
           },

@@ -8,6 +8,7 @@ import { generateImage } from '@/services/ai/generateImage';
 import dynamic from 'next/dynamic';
 import { rpcFetch } from '@/lib/rpcClient';
 
+const EvmTradeSheet = dynamic(() => import('@/components/terminal/EvmTradeSheet'), { ssr: false, loading: () => null });
 const TokenTradeSheet = dynamic(() => import('@/components/terminal/TokenTradeSheet'), { ssr: false, loading: () => null });
 
 function usd(v: number | null) {
@@ -31,6 +32,10 @@ function MarketCard({ d, risk }: { d: Extract<AICard, { kind: 'market' }>['data'
 
   const openTrade = async (mode: 'BUY' | 'SELL') => {
     if (risk === 'high' && !window.confirm('The security check says HIGH RISK for this token. You could lose everything you put in. Continue?')) return;
+    if (d.chain) {
+      setSheet({ mode, decimals: 0 });
+      return;
+    }
     setTradeBusy(true);
     setTradeErr('');
     try {
@@ -93,7 +98,18 @@ function MarketCard({ d, risk }: { d: Extract<AICard, { kind: 'market' }>['data'
         {risk === null && <span className="text-[11px] text-bbl-muted">No security check yet</span>}
         {tradeErr && <span className="text-[11px] text-rose-500">{tradeErr}</span>}
       </div>
-      {sheet && (
+      {sheet && d.chain && (
+        <EvmTradeSheet
+          chainId={d.chain}
+          chainName={d.chain === 'bsc' ? 'BNB Chain' : 'Base'}
+          nativeSymbol={d.chain === 'bsc' ? 'BNB' : 'ETH'}
+          token={{ address: d.mint, symbol: d.symbol }}
+          initialMode={sheet.mode}
+          onClose={() => setSheet(null)}
+          noOneTap
+        />
+      )}
+      {sheet && !d.chain && (
         <TokenTradeSheet
           isOpen
           onClose={() => setSheet(null)}
@@ -473,7 +489,12 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
 }
 
 function riskFor(cards: AICard[] | undefined, mint: string): 'low' | 'medium' | 'high' | null {
-  for (const c of cards ?? []) if (c.kind === 'risk' && c.data.mint === mint) return c.data.level;
+  for (const c of cards ?? []) {
+    if (c.kind === 'risk' && c.data.mint === mint) return c.data.level;
+    if (c.kind === 'evm-risk' && c.data.address.toLowerCase() === mint.toLowerCase()) {
+      return c.data.level === 'safe' ? 'low' : c.data.level === 'caution' ? 'medium' : 'high';
+    }
+  }
   return null;
 }
 

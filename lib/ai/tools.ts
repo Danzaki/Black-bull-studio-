@@ -53,6 +53,7 @@ export type AICard =
       data: {
         mint: string; symbol: string; name: string; priceUsd: number | null; liquidityUsd: number | null;
         marketCap: number | null; change24h: number | null; volume24h: number | null; dex: string; url: string | null; source?: string;
+        chain?: 'bsc' | 'base';
       };
     }
   | {
