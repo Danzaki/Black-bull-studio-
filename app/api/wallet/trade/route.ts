@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 const SOL_MINT = "So11111111111111111111111111111111111111112";
 const MAX_BUY_LAMPORTS = Math.floor(Number(process.env.WALLET_MAX_TRADE_SOL ?? 2) * 1_000_000_000);
-const FEE_BUFFER = 10_000_000; // 0.01 SOL don kuɗin network da rent
+const FEE_BUFFER = 5_000_000; // 0.005 SOL: network fee + token account rent + rent-exempt minimum
 
 function toBaseUnits(value: string, decimals: number): string | null {
   if (!/^\d*\.?\d+$/.test(value)) return null;

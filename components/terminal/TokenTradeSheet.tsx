@@ -9,9 +9,9 @@ import { authedFetch } from "@/lib/authedFetch";
 import type { TokenInfo } from "@/types/terminal";
 
 const SOL_MINT = "So11111111111111111111111111111111111111112";
-const BUY_PRESETS = ["0.05", "0.1", "0.5", "1"];
+const BUY_PRESETS = ["0.01", "0.05", "0.1", "0.5"];
 const SELL_PCTS = [25, 50, 75, 100];
-const FEE_BUFFER_SOL = 0.01;
+const FEE_BUFFER_SOL = 0.005;
 
 interface TokenTradeSheetProps {
   isOpen: boolean;
@@ -32,7 +32,7 @@ export default function TokenTradeSheet({ isOpen, onClose, token, initialMode, n
   const { holdings, refresh: refreshHoldings } = useWalletHoldings(isOpen && isUnlocked ? publicKey : null);
 
   const [mode, setMode] = useState<"BUY" | "SELL">(initialMode);
-  const [buyAmt, setBuyAmt] = useState(startAmount ?? BUY_PRESETS[1]);
+  const [buyAmt, setBuyAmt] = useState(startAmount ?? "0.1");
   const [pct, setPct] = useState(50);
   const [oneTap, setOneTap] = useState(!noOneTap);
   const [feeBps, setFeeBps] = useState<number | null>(null);
@@ -318,7 +318,7 @@ export default function TokenTradeSheet({ isOpen, onClose, token, initialMode, n
 
         {!isUnlocked && <p className="mt-2 text-xs text-zinc-400">Your wallet is still being set up. Try again in a moment.</p>}
         {quoteErr && !executing && <p className="mt-2 text-xs text-bb-down">{quoteErr}</p>}
-        {lowBalance && <p className="mt-2 text-xs text-bb-down">Not enough SOL (keep about 0.01 SOL for fees).</p>}
+        {lowBalance && <p className="mt-2 text-xs text-bb-down">Not enough SOL (keep about 0.005 SOL for fees).</p>}
         {noHolding && <p className="mt-2 text-xs text-bb-down">You do not hold {token.symbol} in this wallet.</p>}
         {error && (
           <p role="alert" className="mt-3 rounded-xl border border-bb-down/30 bg-bb-down/10 p-3 text-sm text-bb-down">
