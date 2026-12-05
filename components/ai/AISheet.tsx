@@ -40,6 +40,7 @@ function ActionCard({ a, onRun }: { a: AIAction; onRun: (a: AIAction) => void })
       <button
         type="button"
         onClick={() => onRun(a)}
+        style={a.type === 'draft_post' ? { display: 'none' } : undefined}
         className="mt-2 inline-flex items-center gap-1 rounded-lg bg-bbl-accent px-3 py-1.5 text-xs font-semibold text-white active:scale-95"
       >
         {d.cta} <ArrowRight className="h-3 w-3" />
