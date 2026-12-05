@@ -4,6 +4,7 @@ import type { AICard, ToolStep } from '@/lib/ai/tools';
 import { useEffect, useState } from 'react';
 import { useAI } from './AIProvider';
 import { authedFetch } from '@/lib/authedFetch';
+import { generateImage } from '@/services/ai/generateImage';
 
 function usd(v: number | null) {
   if (v === null || !Number.isFinite(v)) return '—';
@@ -241,6 +242,59 @@ function WhalesCard({ d }: { d: Extract<AICard, { kind: 'whales' }>['data'] }) {
   );
 }
 
+function ImageConfirmCard({ d }: { d: Extract<AICard, { kind: 'image-confirm' }>['data'] }) {
+  const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+  const [url, setUrl] = useState('');
+  const [err, setErr] = useState('');
+
+  const run = async () => {
+    setSt('busy');
+    setErr('');
+    const r = await generateImage({ prompt: d.prompt, style: d.style, aspectRatio: d.aspectRatio });
+    if (r.success && r.imageUrl) {
+      setUrl(r.imageUrl);
+      setSt('done');
+    } else {
+      setErr((r.error || 'Failed to generate image.').slice(0, 160));
+      setSt('error');
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">Generate image</p>
+      <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-sm">{d.prompt}</p>
+      <p className="mt-1 text-[11px] text-bbl-muted">{d.style} · {d.aspectRatio} · uses 1 credit</p>
+      {st === 'done' && url && (
+        <div className="mt-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt={d.prompt} className="w-full rounded-lg object-cover" style={{ aspectRatio: d.aspectRatio.replace(':', ' / ') }} />
+          <a href={url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs underline">
+            Open / save <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+      )}
+      {st === 'busy' && (
+        <div className="mt-2 flex items-center gap-2 text-xs text-bbl-muted">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Generating, this can take up to a minute
+        </div>
+      )}
+      {st !== 'busy' && (
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void run()}
+            className="rounded-lg bg-bbl-accent px-3 py-1.5 text-xs font-semibold text-white active:scale-95"
+          >
+            {st === 'done' ? 'Generate again (1 credit)' : st === 'error' ? 'Try again' : 'Generate'}
+          </button>
+          {st === 'error' && <span className="text-[11px] text-rose-500">{err}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>['data'] }) {
   const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [err, setErr] = useState('');
@@ -368,7 +422,7 @@ export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AI
         </ul>
       )}
       {cards?.map((c, i) =>
-        c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
+        c.kind === 'image-confirm' ? <ImageConfirmCard key={i} d={c.data} /> : c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
       )}
     </div>
   );

@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const prompt = String(body?.prompt || "").trim().slice(0, 500);
+  const prompt = String(body?.prompt || "").replace(/\$?ansem/gi, "Black Bull").trim().slice(0, 500);
   const style = String(body?.style || "").slice(0, 40);
   if (!prompt) return NextResponse.json({ error: "Prompt is required." }, { status: 400 });
 

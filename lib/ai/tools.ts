@@ -23,6 +23,11 @@ export type WhalesCard = {
   data: { trades: { wallet: string; label: string; side: string; token: string; amountUsd: number | null; time: string }[] };
 };
 
+export type ImageConfirmCard = {
+  kind: 'image-confirm';
+  data: { prompt: string; style: string; aspectRatio: string };
+};
+
 export type WatchConfirmCard = {
   kind: 'watch-confirm';
   data: { action: 'add' | 'remove'; address: string; chain: 'solana' | 'evm'; label: string };
@@ -42,6 +47,7 @@ export type AICard =
   | WatchConfirmCard
   | HoldingsCard
   | WhalesCard
+  | ImageConfirmCard
   | {
       kind: 'market';
       data: {
