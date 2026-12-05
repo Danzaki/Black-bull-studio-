@@ -5,6 +5,10 @@ import { useEffect, useState } from 'react';
 import { useAI } from './AIProvider';
 import { authedFetch } from '@/lib/authedFetch';
 import { generateImage } from '@/services/ai/generateImage';
+import dynamic from 'next/dynamic';
+import { rpcFetch } from '@/lib/rpcClient';
+
+const TokenTradeSheet = dynamic(() => import('@/components/terminal/TokenTradeSheet'), { ssr: false, loading: () => null });
 
 function usd(v: number | null) {
   if (v === null || !Number.isFinite(v)) return '—';
@@ -20,7 +24,32 @@ function price(v: number | null) {
   return '$' + v.toPrecision(3);
 }
 
-function MarketCard({ d }: { d: Extract<AICard, { kind: 'market' }>['data'] }) {
+function MarketCard({ d, risk }: { d: Extract<AICard, { kind: 'market' }>['data']; risk: 'low' | 'medium' | 'high' | null }) {
+  const [sheet, setSheet] = useState<{ mode: 'BUY' | 'SELL'; decimals: number } | null>(null);
+  const [tradeBusy, setTradeBusy] = useState(false);
+  const [tradeErr, setTradeErr] = useState('');
+
+  const openTrade = async (mode: 'BUY' | 'SELL') => {
+    if (risk === 'high' && !window.confirm('The security check says HIGH RISK for this token. You could lose everything you put in. Continue?')) return;
+    setTradeBusy(true);
+    setTradeErr('');
+    try {
+      const r = await rpcFetch({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTokenSupply', params: [d.mint] }),
+      });
+      const j = await r.json();
+      const dec = j?.result?.value?.decimals;
+      if (typeof dec !== 'number') throw new Error('Could not read token details');
+      setSheet({ mode, decimals: dec });
+    } catch (e) {
+      setTradeErr(String((e as any)?.message ?? e).slice(0, 80));
+    } finally {
+      setTradeBusy(false);
+    }
+  };
+
   const ch = d.change24h;
   return (
     <div className="rounded-xl border border-bbl-text/15 p-3">
@@ -43,6 +72,37 @@ function MarketCard({ d }: { d: Extract<AICard, { kind: 'market' }>['data'] }) {
         <div><p className="text-bbl-muted">Market cap</p><p className="font-medium">{usd(d.marketCap)}</p></div>
         <div><p className="text-bbl-muted">Volume 24h</p><p className="font-medium">{usd(d.volume24h)}</p></div>
       </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={tradeBusy}
+          onClick={() => void openTrade('BUY')}
+          className="rounded-lg bg-green-500 px-3 py-1.5 text-xs font-semibold text-black active:scale-95 disabled:opacity-40"
+        >
+          Buy
+        </button>
+        <button
+          type="button"
+          disabled={tradeBusy}
+          onClick={() => void openTrade('SELL')}
+          className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-black active:scale-95 disabled:opacity-40"
+        >
+          Sell
+        </button>
+        {risk === 'high' && <span className="text-[11px] font-semibold text-rose-500">High risk</span>}
+        {risk === null && <span className="text-[11px] text-bbl-muted">No security check yet</span>}
+        {tradeErr && <span className="text-[11px] text-rose-500">{tradeErr}</span>}
+      </div>
+      {sheet && (
+        <TokenTradeSheet
+          isOpen
+          onClose={() => setSheet(null)}
+          token={{ symbol: d.symbol, name: d.name, mint: d.mint, decimals: sheet.decimals, price: d.priceUsd ?? undefined }}
+          initialMode={sheet.mode}
+          noOneTap
+          startAmount="0.05"
+        />
+      )}
       <div className="mt-2 flex items-center justify-between text-[10px] text-bbl-muted">
         <span>Source: {d.source ?? 'DexScreener'}{d.dex ? ' · ' + d.dex : ''}</span>
         {d.url && (
@@ -412,6 +472,11 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
   );
 }
 
+function riskFor(cards: AICard[] | undefined, mint: string): 'low' | 'medium' | 'high' | null {
+  for (const c of cards ?? []) if (c.kind === 'risk' && c.data.mint === mint) return c.data.level;
+  return null;
+}
+
 export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AICard[] }) {
   if (!steps?.length && !cards?.length) return null;
   return (
@@ -429,7 +494,7 @@ export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AI
         </ul>
       )}
       {cards?.map((c, i) =>
-        c.kind === 'image-confirm' ? <ImageConfirmCard key={i} d={c.data} /> : c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
+        c.kind === 'image-confirm' ? <ImageConfirmCard key={i} d={c.data} /> : c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} risk={riskFor(cards, c.data.mint)} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
       )}
     </div>
   );

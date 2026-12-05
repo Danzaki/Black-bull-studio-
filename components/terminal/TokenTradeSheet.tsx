@@ -18,6 +18,8 @@ interface TokenTradeSheetProps {
   onClose: () => void;
   token: TokenInfo;
   initialMode: "BUY" | "SELL";
+  noOneTap?: boolean;
+  startAmount?: string;
 }
 
 interface Quote {
@@ -25,14 +27,14 @@ interface Quote {
   impact: number | null;
 }
 
-export default function TokenTradeSheet({ isOpen, onClose, token, initialMode }: TokenTradeSheetProps) {
+export default function TokenTradeSheet({ isOpen, onClose, token, initialMode, noOneTap, startAmount }: TokenTradeSheetProps) {
   const { balanceSol, isUnlocked, publicKey, refreshBalance } = useWalletSession();
   const { holdings, refresh: refreshHoldings } = useWalletHoldings(isOpen && isUnlocked ? publicKey : null);
 
   const [mode, setMode] = useState<"BUY" | "SELL">(initialMode);
-  const [buyAmt, setBuyAmt] = useState(BUY_PRESETS[1]);
+  const [buyAmt, setBuyAmt] = useState(startAmount ?? BUY_PRESETS[1]);
   const [pct, setPct] = useState(50);
-  const [oneTap, setOneTap] = useState(true);
+  const [oneTap, setOneTap] = useState(!noOneTap);
   const [feeBps, setFeeBps] = useState<number | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteErr, setQuoteErr] = useState("");
@@ -170,14 +172,14 @@ export default function TokenTradeSheet({ isOpen, onClose, token, initialMode }:
     setBuyAmt(a);
     setSig(null);
     setError("");
-    if (oneTap) void execute(a);
+    if (oneTap && !noOneTap) void execute(a);
   }
 
   function pickPct(p: number) {
     setPct(p);
     setSig(null);
     setError("");
-    if (oneTap) void execute(pctAmount(p));
+    if (oneTap && !noOneTap) void execute(pctAmount(p));
   }
 
   if (!isOpen) return null;
