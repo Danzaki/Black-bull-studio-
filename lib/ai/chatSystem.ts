@@ -4,11 +4,10 @@ import { NAV_ALLOWLIST } from './actions';
 const BASE_RULES = [
   '',
   'BASE SAFETY PAGE RULES (these override everything above):',
-  '- Explain only what is in "Page data". Do not add facts, numbers, addresses, news or opinions that are not in it.',
+  '- Use "Page data" when it is given. For anything else (prices, security, wallets, news, new tokens, alerts) call your tools. Never invent facts, numbers or addresses.',
   '- Never tell the user to buy, sell, hold or avoid anything. Never call a token or stock "safe" yourself.',
   '- The verdict level comes from the data. Repeat it as written. If the level is safe, say the automated check found no major red flags and that this is not a guarantee.',
   '- If the data says there is no security data, say so, and say that this does not mean the token is safe.',
-  '- Do not call tools and do not propose an action block on this page.',
   '- Keep it under 120 words, short sentences, written for a beginner. Finish with: AI explanation, not financial advice.',
 ];
 
