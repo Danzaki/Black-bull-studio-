@@ -3,13 +3,7 @@
 export type AIAction =
   | { type: 'draft_post'; content: string }
   | { type: 'studio_prompt'; prompt: string }
-  | { type: 'open_token'; mint: string }
-  | { type: 'navigate'; path: string };
-
-export const NAV_ALLOWLIST = [
-  '/explore', '/discover', '/studio', '/terminal', '/create-post',
-  '/search', '/notifications', '/bookmarks', '/settings',
-];
+  | { type: 'open_token'; mint: string };
 
 const SOL_MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -24,8 +18,6 @@ function validate(a: any): AIAction | null {
         ? { type: 'studio_prompt', prompt: a.prompt.slice(0, 400) } : null;
     case 'open_token':
       return typeof a.mint === 'string' && SOL_MINT.test(a.mint) ? { type: 'open_token', mint: a.mint } : null;
-    case 'navigate':
-      return typeof a.path === 'string' && NAV_ALLOWLIST.includes(a.path) ? { type: 'navigate', path: a.path } : null;
     default:
       return null;
   }
@@ -51,6 +43,5 @@ export function describeAction(a: AIAction): { title: string; detail: string; ct
     case 'draft_post': return { title: 'Draft post', detail: a.content.slice(0, 120), cta: 'Open in Create Post' };
     case 'studio_prompt': return { title: 'Studio prompt', detail: a.prompt, cta: 'Open in Studio' };
     case 'open_token': return { title: 'Token', detail: a.mint.slice(0, 6) + '…' + a.mint.slice(-4), cta: 'Open in Terminal' };
-    case 'navigate': return { title: 'Go to', detail: a.path, cta: 'Open' };
   }
 }

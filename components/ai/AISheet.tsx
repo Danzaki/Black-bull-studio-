@@ -132,9 +132,6 @@ export default function AISheet() {
       case 'open_token':
         void send('Analyze this token: ' + a.mint + '. Show market data and the security check.');
         return;
-      case 'navigate':
-        router.push(a.path);
-        break;
     }
     setOpen(false);
   };

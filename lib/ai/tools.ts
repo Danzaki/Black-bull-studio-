@@ -38,6 +38,11 @@ export type NewsCard = {
   data: { items: { title: string; link: string; source: string; at: string }[] };
 };
 
+export type NotificationsCard = {
+  kind: 'notifications';
+  data: { items: { title: string; message: string; at: string; unread: boolean }[] };
+};
+
 export type AlertConfirmCard = {
   kind: 'alert-confirm';
   data: { mint: string; pool: string; symbol: string; targetPrice: number; direction: 'above' | 'below'; currentPrice: number | null };
@@ -72,6 +77,7 @@ export type AICard =
   | SmartMoneyCard
   | NewPairsCard
   | NewsCard
+  | NotificationsCard
   | {
       kind: 'market';
       data: {

@@ -1,5 +1,4 @@
 import { SYSTEM_BASE } from './prompts';
-import { NAV_ALLOWLIST } from './actions';
 
 const BASE_RULES = [
   '',
@@ -20,7 +19,7 @@ export function buildChatSystem(opts: { path: string; context: string | null }) 
     '```action',
     '{"type":"draft_post","content":"post text"}',
     '```',
-    'Allowed: draft_post {content}, studio_prompt {prompt (image idea in English, max 400 chars; the app shows it as an in-chat card where the user generates the image with one credit)}, open_token {mint (Solana address from the page data only)}, navigate {path} with path one of: ' + NAV_ALLOWLIST.join(', ') + '.',
+    'Allowed: draft_post {content}, studio_prompt {prompt (image idea in English, max 400 chars; the app shows it as an in-chat card where the user generates the image with one credit)}, open_token {mint (Solana address from the page data only)}. There is no navigate action: never send the user to another page, do everything inside this chat with your tools.',
     'Never put anything else inside the block. The user must tap to run it.',
     '',
     'Current page: ' + opts.path,
