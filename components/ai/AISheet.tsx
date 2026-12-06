@@ -15,6 +15,15 @@ import { describeAction, parseActions, type AIAction } from '@/lib/ai/actions';
 
 const DRAFT_KEY = 'bb_post_draft';
 
+const QUICK = [
+  { label: 'Trending', prompt: 'What is trending on Solana right now?' },
+  { label: 'Smart money', prompt: 'Show smart money wallets today' },
+  { label: 'New tokens', prompt: 'Show new tokens' },
+  { label: 'News', prompt: 'Show crypto news' },
+  { label: 'My alerts', prompt: 'Show my alerts' },
+  { label: 'Notifications', prompt: 'Show my notifications' },
+];
+
 function hasDraft() {
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
@@ -144,11 +153,11 @@ export default function AISheet() {
       ]
     : [
         { label: 'Draft a post', prompt: 'Help me draft a short post about the market today.' },
-        { label: 'Create a meme idea', prompt: 'Give me one meme image idea for Studio about a bull market.' },
-        { label: 'Explain a term', prompt: 'Explain "liquidity pool" simply.' },
+        { label: 'Make a meme image', prompt: 'Make a meme image of a bull wearing sunglasses' },
+        { label: 'Smart money', prompt: 'Show smart money wallets today' },
         { label: 'What is trending?', prompt: 'What is trending on Solana right now? Show the top 5.' },
         { label: 'My watched wallets', prompt: 'Show my watched wallets and what the first one holds.' },
-        { label: 'Hausa → English', prompt: 'Translate to English: Ina fatan kasuwa ta tashi yau.' },
+        { label: 'Crypto news', prompt: 'Show crypto news' },
       ];
 
   const submit = () => {
@@ -164,13 +173,14 @@ export default function AISheet() {
       <section
         role="dialog"
         aria-label="Ask AI"
-        className="fixed inset-x-0 bottom-0 z-[100] flex h-[92dvh] flex-col rounded-t-2xl border border-bbl-text/10 bg-bbl-bg text-bbl-text shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[440px] md:rounded-none md:rounded-l-2xl"
+        className="fixed inset-x-0 bottom-0 z-[100] flex h-[92dvh] flex-col rounded-t-3xl border border-bbl-text/10 bg-bbl-bg text-bbl-text shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[440px] md:rounded-none md:rounded-l-2xl"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
+        <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-bbl-text/15 md:hidden" />
         <header className="flex items-center justify-between gap-2 border-b border-bbl-text/10 px-4 py-3">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-bbl-accent" />
-            <span className="font-semibold">Ask AI</span>
+            <span className="font-semibold tracking-tight">Bull</span>
             <AIBadge engine={engine} busy={busy} />
           </div>
           <div className="flex items-center gap-1">
@@ -210,14 +220,14 @@ export default function AISheet() {
             {messages.length === 0 && (
               <div className="space-y-4">
                 <div>
-                  <h2 className="text-lg font-semibold">How can I help?</h2>
+                  <h2 className="text-2xl font-semibold tracking-tight">What can I do for you?</h2>
                   <p className="mt-1 text-sm text-bbl-muted">
-                    {mint || target ? 'I can see the token you are viewing.' : 'I can draft posts, create Studio prompts, translate, and explain trading.'}
+                    {mint || target ? 'I can see the token you are viewing.' : 'Analyze tokens, track wallets, trade, make images, post and more, all right here.'}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {chips.map((c) => (
-                    <button key={c.label} onClick={() => send(c.prompt)} className="rounded-full border border-bbl-text/15 px-3 py-1.5 text-xs active:bg-bbl-text/5">
+                    <button key={c.label} onClick={() => send(c.prompt)} className="rounded-2xl border border-bbl-text/10 bg-bbl-surface px-3 py-3 text-left text-sm font-medium active:scale-[0.98] active:bg-bbl-text/5">
                       {c.label}
                     </button>
                   ))}
@@ -237,9 +247,23 @@ export default function AISheet() {
           </div>
         )}
 
+        {view === 'chat' && messages.length > 0 && !busy && (
+          <div className="flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+            {QUICK.map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                onClick={() => void send(q.prompt)}
+                className="shrink-0 rounded-full border border-bbl-text/10 bg-bbl-surface px-3 py-1.5 text-xs font-medium active:scale-95"
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+        )}
         <ShareComposer />
         <footer className="border-t border-bbl-text/10 p-3">
-          <div className="flex items-end gap-2 rounded-2xl border border-bbl-text/20 px-3 py-2">
+          <div className="flex items-end gap-2 rounded-3xl border border-bbl-text/15 bg-bbl-surface px-4 py-2 shadow-sm focus-within:border-bbl-accent">
             <textarea
               ref={taRef}
               value={text}

@@ -59,7 +59,7 @@ function MarketCard({ d, risk }: { d: Extract<AICard, { kind: 'market' }>['data'
 
   const ch = d.change24h;
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{d.symbol || 'Token'}</p>
@@ -143,7 +143,7 @@ function RiskCard({ d }: { d: Extract<AICard, { kind: 'risk' }>['data'] }) {
   const L = LEVEL[d.level];
   const yn = (v: boolean | null) => (v === null ? '—' : v ? 'Revoked' : 'Active');
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <div className="flex items-center justify-between">
         <span className={'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ' + L.cls}>
           <L.Icon className="h-3.5 w-3.5" /> {L.label}
@@ -183,7 +183,7 @@ function pctText(v: number | null) {
 function EvmRiskCard({ d }: { d: Extract<AICard, { kind: 'evm-risk' }>['data'] }) {
   const L = EVM_LEVEL[d.level];
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <div className="flex items-center justify-between gap-2">
         <span className={'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ' + L.cls}>
           <L.Icon className="h-3.5 w-3.5" /> {d.headline}
@@ -212,7 +212,7 @@ function EvmRiskCard({ d }: { d: Extract<AICard, { kind: 'evm-risk' }>['data'] }
 function TrendingCard({ d }: { d: Extract<AICard, { kind: 'trending' }>['data'] }) {
   const { send, busy } = useAI();
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">
         {d.category === 'new' ? 'New pools' : 'Trending now'}
       </p>
@@ -251,7 +251,7 @@ const SOL_MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 function HoldingsCard({ d }: { d: Extract<AICard, { kind: 'holdings' }>['data'] }) {
   const { send, busy } = useAI();
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">Wallet holdings</p>
@@ -298,7 +298,7 @@ function ago(iso: string) {
 
 function WhalesCard({ d }: { d: Extract<AICard, { kind: 'whales' }>['data'] }) {
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">Whale activity</p>
       <ul className="mt-2 divide-y divide-bbl-text/10">
         {d.trades.map((t, i) => {
@@ -376,7 +376,7 @@ export function ImageConfirmCard({ d }: { d: Extract<AICard, { kind: 'image-conf
   };
 
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">Generate image</p>
       <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-sm">{d.prompt}</p>
       <p className="mt-1 text-[11px] text-bbl-muted">{d.style} · {d.aspectRatio} · uses 1 credit</p>
@@ -459,7 +459,7 @@ function AlertConfirmCard({ d }: { d: Extract<AICard, { kind: 'alert-confirm' }>
   };
 
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">Price alert</p>
       <p className="mt-1 text-sm font-medium">{d.symbol || 'Token'} {above ? 'goes above' : 'goes below'} {tp}</p>
       <p className="text-[11px] text-bbl-muted">
@@ -493,7 +493,7 @@ function AlertConfirmCard({ d }: { d: Extract<AICard, { kind: 'alert-confirm' }>
 function SmartMoneyCard({ d }: { d: Extract<AICard, { kind: 'smart-money' }>['data'] }) {
   const { send, busy } = useAI();
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">
         Top wallets · {d.period === '1W' ? 'this week' : d.period}
       </p>
@@ -538,7 +538,7 @@ function SmartMoneyCard({ d }: { d: Extract<AICard, { kind: 'smart-money' }>['da
 function NewPairsCard({ d }: { d: Extract<AICard, { kind: 'new-pairs' }>['data'] }) {
   const { send, busy } = useAI();
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">New tokens</p>
       <ul className="mt-2 divide-y divide-bbl-text/10">
         {d.pairs.map((p) => (
@@ -565,7 +565,7 @@ function NewPairsCard({ d }: { d: Extract<AICard, { kind: 'new-pairs' }>['data']
 
 function NewsCard({ d }: { d: Extract<AICard, { kind: 'news' }>['data'] }) {
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">Headlines</p>
       <ul className="mt-2 divide-y divide-bbl-text/10">
         {d.items.map((n, i) => (
@@ -588,7 +588,7 @@ function NotificationsCard({ d }: { d: Extract<AICard, { kind: 'notifications' }
   const [done, setDone] = useState(false);
   const unread = d.items.filter((n) => n.unread).length;
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">
         Notifications{unread > 0 && !done ? ' · ' + unread + ' new' : ''}
       </p>
@@ -616,7 +616,7 @@ function NotificationsCard({ d }: { d: Extract<AICard, { kind: 'notifications' }
 
 function PostsCard({ d }: { d: Extract<AICard, { kind: 'posts' }>['data'] }) {
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">{d.title}</p>
       <ul className="mt-2 divide-y divide-bbl-text/10">
         {d.items.map((p, i) => (
@@ -689,7 +689,7 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
   };
 
   return (
-    <div className="rounded-xl border border-bbl-text/15 p-3">
+    <div className="rounded-2xl border border-bbl-text/10 bg-bbl-surface p-3.5 shadow-sm">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">
         {add ? 'Follow wallet' : 'Unfollow wallet'}
       </p>
