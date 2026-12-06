@@ -6,6 +6,9 @@ const EVM_ADDR = /\b0x[a-fA-F0-9]{40}\b/;
 
 // One place decides which questions go through the agent (cloud + tools).
 // Used by the chat panel and by the eval page, so they can never drift apart.
+// Every message may use tools, on every page. Set to false to go back to keyword routing.
+const ALWAYS_AGENT = true;
+
 export function wantsAgent(text: string, mint: string | null): boolean {
-  return !!mint || SOL_ADDR.test(text) || EVM_ADDR.test(text) || CASHTAG.test(text) || DATA_INTENT.test(text);
+  return ALWAYS_AGENT || !!mint || SOL_ADDR.test(text) || EVM_ADDR.test(text) || CASHTAG.test(text) || DATA_INTENT.test(text);
 }
