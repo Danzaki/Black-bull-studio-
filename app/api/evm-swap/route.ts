@@ -95,8 +95,10 @@ export async function POST(request: NextRequest) {
       let gas: bigint;
       try {
         gas = await pc.estimateGas({ account, to, data, value });
-      } catch {
-        return bad("This swap would fail. The token may be restricted or the price moved.", 422);
+      } catch (e) {
+        const why = String((e as any)?.shortMessage ?? (e as any)?.message ?? e).replace(/\s+/g, " ").slice(0, 160);
+        console.error("evm-swap estimateGas:", why);
+        return bad("This swap would fail (" + why + ")", 422);
       }
       const hash = await wcAttr.sendTransaction({ to, data, value, gas: (gas * BigInt(12)) / BigInt(10) });
       if (fee.address && feeAmt > BigInt(0)) {
@@ -150,8 +152,10 @@ export async function POST(request: NextRequest) {
     let gas: bigint;
     try {
       gas = await pc.estimateGas({ account, to, data, value: BigInt(0) });
-    } catch {
-      return bad("This swap would fail. The token may be restricted or the price moved.", 422);
+    } catch (e) {
+      const why = String((e as any)?.shortMessage ?? (e as any)?.message ?? e).replace(/\s+/g, " ").slice(0, 160);
+      console.error("evm-swap estimateGas:", why);
+      return bad("This swap would fail (" + why + ")", 422);
     }
     const hash = await wcAttr.sendTransaction({ to, data, value: BigInt(0), gas: (gas * BigInt(12)) / BigInt(10) });
     return NextResponse.json({ success: true, hash, pending: true });
