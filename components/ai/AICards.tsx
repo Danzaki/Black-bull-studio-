@@ -577,6 +577,24 @@ function NotificationsCard({ d }: { d: Extract<AICard, { kind: 'notifications' }
   );
 }
 
+function PostsCard({ d }: { d: Extract<AICard, { kind: 'posts' }>['data'] }) {
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">{d.title}</p>
+      <ul className="mt-2 divide-y divide-bbl-text/10">
+        {d.items.map((p, i) => (
+          <li key={i} className="py-2">
+            <p className="line-clamp-4 whitespace-pre-wrap text-sm">{p.text || '(no text)'}</p>
+            <p className="mt-0.5 text-[11px] text-bbl-muted">
+              {p.author ? '@' + p.author + ' · ' : ''}{p.at ? ago(p.at) : ''}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>['data'] }) {
   const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [err, setErr] = useState('');
@@ -714,7 +732,7 @@ export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AI
         </ul>
       )}
       {cards?.map((c, i) =>
-        c.kind === 'smart-money' ? <SmartMoneyCard key={i} d={c.data} /> : c.kind === 'new-pairs' ? <NewPairsCard key={i} d={c.data} /> : c.kind === 'notifications' ? <NotificationsCard key={i} d={c.data} /> : c.kind === 'news' ? <NewsCard key={i} d={c.data} /> : c.kind === 'alert-confirm' ? <AlertConfirmCard key={i} d={c.data} /> : c.kind === 'image-confirm' ? <ImageConfirmCard key={i} d={c.data} /> : c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} risk={riskFor(cards, c.data.mint)} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
+        c.kind === 'smart-money' ? <SmartMoneyCard key={i} d={c.data} /> : c.kind === 'new-pairs' ? <NewPairsCard key={i} d={c.data} /> : c.kind === 'posts' ? <PostsCard key={i} d={c.data} /> : c.kind === 'notifications' ? <NotificationsCard key={i} d={c.data} /> : c.kind === 'news' ? <NewsCard key={i} d={c.data} /> : c.kind === 'alert-confirm' ? <AlertConfirmCard key={i} d={c.data} /> : c.kind === 'image-confirm' ? <ImageConfirmCard key={i} d={c.data} /> : c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} risk={riskFor(cards, c.data.mint)} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
       )}
     </div>
   );
