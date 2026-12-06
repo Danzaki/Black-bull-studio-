@@ -12,6 +12,11 @@ const WRAPPED: Record<string, string> = {
 };
 const GECKO = "https://api.geckoterminal.com/api/v2";
 
+// Token names are written by their creators (often scammers): strip control characters and markup, cap length.
+function safeText(v: unknown, n: number): string {
+  return typeof v === "string" ? v.replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n) : "";
+}
+
 function cleanImage(u: unknown): string | null {
   return typeof u === "string" && u.startsWith("http") && !u.includes("missing") ? u : null;
 }
@@ -110,9 +115,64 @@ export async function GET(req: NextRequest) {
     };
 
     const totalValueUsd = native.valueUsd + holdings.reduce((s, h) => s + h.valueUsd, 0);
-    const hiddenCount = Math.max(0, raw.length - holdings.length);
+    const heldAddrs = new Set(holdings.map((h) => h.address));
 
-    return NextResponse.json({ chain: chain.id, wallet, native, holdings, totalValueUsd, hiddenCount });
+    // Listed tokens worth under $0.01: shown as small balances instead of being hidden.
+    const dust = candidates
+      .map((c) => {
+        const a = priced.get(c.address);
+        if (!a || !a.price_usd || a.decimals == null || heldAddrs.has(c.address)) return null;
+        const balance = Number(formatUnits(BigInt(c.hex), Number(a.decimals)));
+        const price = Number(a.price_usd);
+        return {
+          address: c.address,
+          symbol: safeText(a.symbol, 14) || "?",
+          name: safeText(a.name ?? a.symbol, 30) || "Unknown",
+          imageUrl: cleanImage(a.image_url),
+          decimals: Number(a.decimals),
+          balance,
+          priceUsd: price,
+          valueUsd: balance * price,
+        };
+      })
+      .filter((h): h is NonNullable<typeof h> => h !== null && h.balance > 0)
+      .sort((a, b) => b.valueUsd - a.valueUsd)
+      .slice(0, 30);
+    const dustAddrs = new Set(dust.map((d) => d.address));
+
+    // No price anywhere: unverified, often airdropped scam tokens. Flagged, no value is shown for them.
+    const unpriced = candidates.filter((c) => !heldAddrs.has(c.address) && !dustAddrs.has(c.address)).slice(0, 12);
+    const unverified = (
+      await Promise.all(
+        unpriced.map(async (c) => {
+          try {
+            const r = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              cache: "no-store",
+              signal: AbortSignal.timeout(6000),
+              body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "alchemy_getTokenMetadata", params: [c.address] }),
+            });
+            const m = (await r.json())?.result;
+            const dec = Number(m?.decimals);
+            if (!Number.isFinite(dec) || dec < 0 || dec > 36) return null;
+            return {
+              address: c.address,
+              symbol: safeText(m?.symbol, 14) || "?",
+              name: safeText(m?.name, 30) || "Unknown",
+              balance: Number(formatUnits(BigInt(c.hex), dec)),
+              risk: "unverified" as const,
+            };
+          } catch {
+            return null;
+          }
+        }),
+      )
+    ).filter((x): x is NonNullable<typeof x> => x !== null);
+
+    const hiddenCount = Math.max(0, raw.length - holdings.length - dust.length - unverified.length);
+
+    return NextResponse.json({ chain: chain.id, wallet, native, holdings, dust, unverified, totalValueUsd, hiddenCount });
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || "Failed to load wallet." }, { status: 502 });
   }
