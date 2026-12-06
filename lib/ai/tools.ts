@@ -48,6 +48,11 @@ export type PostsCard = {
   data: { title: string; items: { text: string; author: string; at: string }[] };
 };
 
+export type TradesCard = {
+  kind: 'trades';
+  data: { items: { side: 'BUY' | 'SELL'; symbol: string; amount: number | null; unit: string; chain: string; at: string }[] };
+};
+
 export type AlertConfirmCard = {
   kind: 'alert-confirm';
   data: { mint: string; pool: string; symbol: string; targetPrice: number; direction: 'above' | 'below'; currentPrice: number | null };

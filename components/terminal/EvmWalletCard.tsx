@@ -46,6 +46,7 @@ export default function EvmWalletCard() {
   const [histErr, setHistErr] = useState("");
   const [showSmall, setShowSmall] = useState(true);
   const [showUnv, setShowUnv] = useState(false);
+  const [trades, setTrades] = useState<any[]>([]);
   const [copied, setCopied] = useState(false);
   const [modal, setModal] = useState<"deposit" | "withdraw" | null>(null);
   const [query, setQuery] = useState("");
@@ -130,6 +131,23 @@ export default function EvmWalletCard() {
       alive = false;
     };
   }, [tab, address, chain.id]);
+
+  useEffect(() => {
+    if (tab !== "history") return;
+    let alive = true;
+    authHeader()
+      .then((h) => fetch(`/api/trade-history?chain=${chain.id}`, { headers: h, cache: "no-store" }))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (alive && Array.isArray(j?.trades)) setTrades(j.trades);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [tab, chain.id]);
+
+  const tradeHashes = new Set(trades.map((x: any) => String(x.tx_hash ?? "")));
 
   function copy() {
     if (!address) return;
@@ -358,6 +376,37 @@ export default function EvmWalletCard() {
         )}
       </div>
 
+      {tab === "history" && trades.length > 0 && (
+        <section className="mt-2">
+          <p className="px-1 text-[10px] font-medium uppercase tracking-wide text-zinc-500">Trades in this app</p>
+          <div className="mt-1 divide-y divide-bb-border">
+            {trades.map((t: any) => (
+              <a
+                key={String(t.tx_hash ?? t.created_at)}
+                href={(EXPLORER[chain.id] ?? "") + String(t.tx_hash ?? "")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-2 px-1 py-2 active:bg-bb-raised"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-semibold text-white">
+                    <span className={t.side === "BUY" ? "text-bb-up" : "text-bb-down"}>{t.side === "BUY" ? "Bought" : "Sold"}</span>{" "}
+                    {t.token_symbol || String(t.token_address).slice(0, 6)}
+                  </p>
+                  <p className="truncate text-[11px] tabular-nums text-zinc-500">
+                    {t.amount != null
+                      ? (t.side === "BUY" ? "Spent " : "Sold ") + fmt(Number(t.amount)) + " " + (t.amount_unit === "TOKEN" ? t.token_symbol || "" : t.amount_unit)
+                      : ""}
+                  </p>
+                </div>
+                <span className="shrink-0 text-[11px] text-zinc-500">{ago(t.created_at)}</span>
+              </a>
+            ))}
+          </div>
+          <p className="mt-3 px-1 text-[10px] font-medium uppercase tracking-wide text-zinc-500">Wallet activity</p>
+        </section>
+      )}
+
       {tab === "history" && (
         <section className="mt-2">
           {histErr ? (
@@ -368,7 +417,7 @@ export default function EvmWalletCard() {
             <p className="py-6 text-center text-sm text-zinc-500">No trades yet.</p>
           ) : (
             <div className="divide-y divide-bb-border">
-              {hist.map((t: any) => {
+              {hist.filter((t: any) => !tradeHashes.has(String(t.hash))).map((t: any) => {
                 const label = t.kind === "BUY" ? "Bought" : t.kind === "SELL" ? "Sold" : t.kind === "SWAP" ? "Swapped" : t.kind === "SEND" ? "Sent" : "Received";
                 const color = t.kind === "BUY" || t.kind === "RECEIVE" ? "text-bb-up" : t.kind === "SELL" ? "text-bb-down" : "text-zinc-300";
                 return (

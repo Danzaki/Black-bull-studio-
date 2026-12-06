@@ -136,6 +136,7 @@ export default function EvmTradeSheet({ chainId, chainName, nativeSymbol, token,
         token: token.address,
         slippageBps: slippage,
       };
+      body.symbol = token.symbol;
       if (mode === "BUY") body.amount = over?.amount ?? buyAmt;
       else body.pct = over?.pct ?? pct;
       const r = await fetch("/api/evm-swap", {

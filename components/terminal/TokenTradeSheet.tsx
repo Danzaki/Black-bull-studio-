@@ -152,7 +152,7 @@ export default function TokenTradeSheet({ isOpen, onClose, token, initialMode, n
       const response = await authedFetch("/api/wallet/trade", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, mint: token.mint, amount: String(amt) }),
+        body: JSON.stringify({ mode, mint: token.mint, amount: String(amt), symbol: token.symbol }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data || data.error) throw new Error(data?.error || "The trade could not be completed.");

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { getUserFromRequest } from "@/lib/supabaseServer";
 import { getConnection, loadCustodialKeypair } from "@/lib/custodialWallet";
+import { recordTrade } from "@/lib/tradeHistory";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
   const apiKey = process.env.JUPITER_API_KEY;
   if (!apiKey) return NextResponse.json({ error: "Jupiter API key is not configured." }, { status: 503 });
 
-  let body: { mode?: string; mint?: string; amount?: string | number };
+  let body: { mode?: string; mint?: string; amount?: string | number; symbol?: string };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid body." }, { status: 400 }); }
 
   const mode = body.mode === "SELL" ? "SELL" : body.mode === "BUY" ? "BUY" : null;
@@ -91,6 +92,7 @@ export async function POST(request: NextRequest) {
     if (!execRes.ok || !exec || exec.status === "Failed") {
       return NextResponse.json({ error: exec?.error || "Swap failed.", signature: exec?.signature ?? null }, { status: 502 });
     }
+    await recordTrade({ userId: user.id, chain: "solana", side: mode, token: mint, symbol: body.symbol, amount: amountStr, unit: mode === "BUY" ? "SOL" : "TOKEN", hash: exec.signature });
     return NextResponse.json({ success: true, signature: exec.signature });
   } catch {
     return NextResponse.json({ error: "Unable to reach Jupiter." }, { status: 502 });
