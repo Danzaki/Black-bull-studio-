@@ -44,7 +44,7 @@ export default function EvmTradeSheet({ chainId, chainName, nativeSymbol, token,
   const [mode, setMode] = useState<Mode>(initialMode);
   const [buyAmt, setBuyAmt] = useState(BUY_PRESETS[chainId][1]);
   const [pct, setPct] = useState(50);
-  const [slippage, setSlippage] = useState(100);
+  const [slippage, setSlippage] = useState(300);
   const [oneTap, setOneTap] = useState(!noOneTap);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteErr, setQuoteErr] = useState("");

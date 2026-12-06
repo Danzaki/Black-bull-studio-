@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       } catch (e) {
         const why = String((e as any)?.shortMessage ?? (e as any)?.message ?? e).replace(/\s+/g, " ").slice(0, 160);
         console.error("evm-swap estimateGas:", why);
-        return bad("This swap would fail (" + why + ")", 422);
+        return bad(why.includes("0xcea9e31d") ? "The price moved, or this token takes a fee on every trade, so you would receive less than your slippage allows. Raise slippage (try 10%) and try again." : "This swap would fail (" + why + ")", 422);
       }
       const hash = await wcAttr.sendTransaction({ to, data, value, gas: (gas * BigInt(12)) / BigInt(10) });
       if (fee.address && feeAmt > BigInt(0)) {
@@ -155,7 +155,7 @@ export async function POST(request: NextRequest) {
     } catch (e) {
       const why = String((e as any)?.shortMessage ?? (e as any)?.message ?? e).replace(/\s+/g, " ").slice(0, 160);
       console.error("evm-swap estimateGas:", why);
-      return bad("This swap would fail (" + why + ")", 422);
+      return bad(why.includes("0xcea9e31d") ? "The price moved, or this token takes a fee on every trade, so you would receive less than your slippage allows. Raise slippage (try 10%) and try again." : "This swap would fail (" + why + ")", 422);
     }
     const hash = await wcAttr.sendTransaction({ to, data, value: BigInt(0), gas: (gas * BigInt(12)) / BigInt(10) });
     return NextResponse.json({ success: true, hash, pending: true });
