@@ -320,10 +320,46 @@ function WhalesCard({ d }: { d: Extract<AICard, { kind: 'whales' }>['data'] }) {
   );
 }
 
+function hashKey(s: string) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return 'bb_img_' + (h >>> 0).toString(36);
+}
+
+function loadImg(key: string): string {
+  try {
+    const v = localStorage.getItem(key);
+    return v && v.startsWith('https://') ? v : '';
+  } catch {
+    return '';
+  }
+}
+
+function saveImg(key: string, url: string) {
+  try {
+    localStorage.setItem(key, url);
+    const idx: string[] = (JSON.parse(localStorage.getItem('bb_img_index') || '[]') as string[]).filter((k) => k !== key);
+    idx.push(key);
+    while (idx.length > 40) {
+      const old = idx.shift();
+      if (old) localStorage.removeItem(old);
+    }
+    localStorage.setItem('bb_img_index', JSON.stringify(idx));
+  } catch {}
+}
+
 export function ImageConfirmCard({ d }: { d: Extract<AICard, { kind: 'image-confirm' }>['data'] }) {
   const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [url, setUrl] = useState('');
   const [err, setErr] = useState('');
+  const memKey = hashKey(d.prompt + '|' + d.style + '|' + d.aspectRatio);
+  useEffect(() => {
+    const v = loadImg(memKey);
+    if (v) {
+      setUrl(v);
+      setSt('done');
+    }
+  }, [memKey]);
 
   const run = async () => {
     setSt('busy');
@@ -331,6 +367,7 @@ export function ImageConfirmCard({ d }: { d: Extract<AICard, { kind: 'image-conf
     const r = await generateImage({ prompt: d.prompt, style: d.style, aspectRatio: d.aspectRatio });
     if (r.success && r.imageUrl) {
       setUrl(r.imageUrl);
+      saveImg(memKey, r.imageUrl);
       setSt('done');
     } else {
       setErr((r.error || 'Failed to generate image.').slice(0, 160));
