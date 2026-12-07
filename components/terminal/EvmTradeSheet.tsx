@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ExternalLink, X, Zap } from "lucide-react";
+import { ExternalLink, SlidersHorizontal, X, Zap } from "lucide-react";
 import { getChain } from "@/lib/chains";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 
@@ -46,6 +46,7 @@ export default function EvmTradeSheet({ chainId, chainName, nativeSymbol, token,
   const [pct, setPct] = useState(50);
   const [slippage, setSlippage] = useState(300);
   const [oneTap, setOneTap] = useState(!noOneTap);
+  const [showSet, setShowSet] = useState(false);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteErr, setQuoteErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -180,51 +181,55 @@ export default function EvmTradeSheet({ chainId, chainName, nativeSymbol, token,
   const lowBalance = mode === "BUY" && quote !== null && buyValid && quote.balances.native < Number(buyAmt);
 
   const chip = (active: boolean, color: string) =>
-    `h-11 rounded-xl border text-sm font-semibold tabular-nums transition active:scale-95 disabled:opacity-40 ${
+    `h-9 rounded-lg border text-sm font-semibold tabular-nums transition active:scale-95 disabled:opacity-40 ${
       active ? color : "border-bb-border bg-bb-raised text-zinc-300"
     }`;
   const accent = mode === "BUY" ? "border-bb-up bg-bb-up/15 text-bb-up" : "border-bb-down bg-bb-down/15 text-bb-down";
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/70 backdrop-blur-sm">
-      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-t border-bb-border bg-bb-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        <div className="flex items-center justify-between border-b border-bb-border pb-3">
-          <h2 className="text-sm font-bold text-white">
-            Quick Trade — {token.symbol} <span className="font-normal text-zinc-500">on {chainName}</span>
+    <div className="fixed inset-x-0 bottom-0 z-[9999] flex justify-center">
+      <div className="max-h-[62vh] w-full max-w-lg overflow-y-auto overflow-x-hidden rounded-t-3xl border border-b-0 border-bb-border bg-bb-surface px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,0.55)]">
+        <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-zinc-700" />
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="min-w-0 truncate text-sm font-bold text-white">
+            {token.symbol} <span className="font-normal text-zinc-500">on {chainName}</span>
           </h2>
-          <button
-            onClick={onClose}
-            disabled={busy}
-            className="-mr-2 flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 disabled:opacity-40"
-            aria-label="Close"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex shrink-0 items-center">
+            <button type="button" onClick={() => setShowSet((v) => !v)} className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400" aria-label="Settings">
+              <SlidersHorizontal className="h-4 w-4" />
+            </button>
+            <button onClick={onClose} disabled={busy} className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 disabled:opacity-40" aria-label="Close">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
-        <div className="my-4 flex items-center gap-1 rounded-xl border border-bb-border bg-bb-raised p-1">
+        <div className="mt-1 flex items-center gap-1 rounded-xl border border-bb-border bg-bb-raised p-1">
           <button
             onClick={() => setMode("BUY")}
-            className={`h-10 flex-1 rounded-lg text-sm font-semibold ${mode === "BUY" ? "bg-bb-up text-black" : "text-zinc-400"}`}
+            className={`h-9 flex-1 rounded-lg text-sm font-semibold ${mode === "BUY" ? "bg-bb-up text-black" : "text-zinc-400"}`}
           >
             BUY
           </button>
           <button
             onClick={() => setMode("SELL")}
-            className={`h-10 flex-1 rounded-lg text-sm font-semibold ${mode === "SELL" ? "bg-bb-down text-black" : "text-zinc-400"}`}
+            className={`h-9 flex-1 rounded-lg text-sm font-semibold ${mode === "SELL" ? "bg-bb-down text-black" : "text-zinc-400"}`}
           >
             SELL
           </button>
         </div>
 
-        <div className="mb-3 flex items-center justify-between text-xs text-zinc-400">
-          <span>{mode === "BUY" ? `AMOUNT IN ${nativeSymbol}` : `SELL ${token.symbol}`}</span>
-          <span>BALANCE: {balanceLine}</span>
+        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+          <span className="min-w-0 truncate">
+            {mode === "BUY" ? "AMOUNT IN " + (nativeSymbol) : "SELL " + token.symbol}
+            {oneTap && !noOneTap && <span className="ml-1.5 text-bb-accent">⚡ 1-tap</span>}
+          </span>
+          <span className="shrink-0">BAL {balanceLine}</span>
         </div>
 
         {mode === "BUY" ? (
           <>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="mt-1.5 grid grid-cols-4 gap-1.5">
               {BUY_PRESETS[chainId].map((a) => (
                 <button key={a} disabled={busy} onClick={() => pickBuy(a)} className={chip(buyAmt === a, accent)}>
                   {a}
@@ -239,11 +244,11 @@ export default function EvmTradeSheet({ chainId, chainName, nativeSymbol, token,
               }}
               inputMode="decimal"
               placeholder="Custom amount"
-              className="mt-2 h-12 w-full rounded-xl border border-bb-border bg-bb-raised px-3 text-base font-semibold tabular-nums text-white outline-none placeholder:text-zinc-500 focus:border-bb-accent"
+              className="mt-1.5 h-10 w-full rounded-lg border border-bb-border bg-bb-raised px-3 text-base font-semibold tabular-nums text-white outline-none placeholder:text-zinc-500 focus:border-bb-accent"
             />
           </>
         ) : (
-          <div className="grid grid-cols-4 gap-2">
+          <div className="mt-1.5 grid grid-cols-4 gap-1.5">
             {SELL_PCTS.map((p) => (
               <button key={p} disabled={busy} onClick={() => pickPct(p)} className={chip(pct === p, accent)}>
                 {p}%
@@ -252,68 +257,49 @@ export default function EvmTradeSheet({ chainId, chainName, nativeSymbol, token,
           </div>
         )}
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-zinc-500">Slippage</span>
+        {showSet && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-bb-border bg-bb-raised p-2">
+            <span className="text-[11px] text-zinc-500">Slippage</span>
             {SLIPPAGES.map((s) => (
               <button
                 key={s}
                 onClick={() => setSlippage(s)}
-                className={`h-8 rounded-lg border px-2 text-xs font-semibold tabular-nums ${
-                  slippage === s ? "border-bb-accent bg-bb-accent/15 text-bb-accent" : "border-bb-border bg-bb-raised text-zinc-400"
+                className={`h-7 rounded-md border px-2 text-[11px] font-semibold tabular-nums ${
+                  slippage === s ? "border-bb-accent bg-bb-accent/15 text-bb-accent" : "border-bb-border bg-bb-surface text-zinc-400"
                 }`}
               >
                 {s / 100}%
               </button>
             ))}
+            <button
+              onClick={toggleOneTap}
+              className={`ml-auto flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-semibold ${
+                oneTap ? "border-bb-accent bg-bb-accent/15 text-bb-accent" : "border-bb-border bg-bb-surface text-zinc-400"
+              }`}
+            >
+              <Zap className="h-3 w-3" /> 1-tap {oneTap ? "ON" : "OFF"}
+            </button>
           </div>
-          <button
-            onClick={toggleOneTap}
-            className={`flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold ${
-              oneTap ? "border-bb-accent bg-bb-accent/15 text-bb-accent" : "border-bb-border bg-bb-raised text-zinc-400"
-            }`}
-          >
-            <Zap className="h-3.5 w-3.5" /> 1-tap {oneTap ? "ON" : "OFF"}
-          </button>
+        )}
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-zinc-400">
+          <span>You get <span className="font-semibold text-white">{quote ? `≈ ${Number(quote.outAmount).toLocaleString("en-US", { maximumFractionDigits: 6 })} ${outSymbol}` : "--"}</span></span>
+          <span>Impact {quote?.impactPct != null ? `${quote.impactPct.toFixed(2)}%` : "--"}</span>
+          <span>Fee {quote ? `${(quote.feeBps / 100).toFixed(2)}%` : "--"}</span>
+          <span>Gas {quote?.gasUsd != null ? `~$${quote.gasUsd.toFixed(3)}` : "--"}</span>
+          <span>Slip {`${slippage / 100}%`}</span>
         </div>
 
-        <div className="mt-3 space-y-1.5 rounded-xl border border-bb-border bg-bb-raised p-3 text-sm">
-          <div className="flex justify-between">
-            <span className="text-zinc-400">You get</span>
-            <span className="font-semibold tabular-nums text-white">
-              {quote ? `≈ ${Number(quote.outAmount).toLocaleString("en-US", { maximumFractionDigits: 6 })} ${outSymbol}` : "--"}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-zinc-400">Price impact</span>
-            <span className="tabular-nums text-zinc-200">
-              {quote?.impactPct != null ? `${quote.impactPct.toFixed(2)}%` : "--"}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-zinc-400">Platform fee</span>
-            <span className="tabular-nums text-zinc-200">{quote ? `${(quote.feeBps / 100).toFixed(2)}%` : "--"}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-zinc-400">Network gas</span>
-            <span className="tabular-nums text-zinc-200">{quote?.gasUsd != null ? `~$${quote.gasUsd.toFixed(3)}` : "--"}</span>
-          </div>
-        </div>
-
-        {quoteErr && !busy && <p className="mt-2 text-xs text-bb-down">{quoteErr}</p>}
-        {lowBalance && <p className="mt-2 text-xs text-bb-down">Not enough {nativeSymbol} in your wallet.</p>}
+        {quoteErr && !busy && <p className="mt-1.5 text-xs text-bb-down">{quoteErr}</p>}
+        {lowBalance && <p className="mt-1.5 text-xs text-bb-down">Not enough {nativeSymbol} in your wallet.</p>}
         {error && (
-          <p role="alert" className="mt-3 rounded-xl border border-bb-down/30 bg-bb-down/10 p-3 text-sm text-bb-down">
+          <p role="alert" className="mt-2 rounded-lg border border-bb-down/30 bg-bb-down/10 p-2 text-xs text-bb-down">
             {error}
           </p>
         )}
-        {busy && (
-          <p className="mt-3 rounded-xl border border-bb-border bg-bb-raised p-3 text-sm text-zinc-300">
-            Sending…
-          </p>
-        )}
+        {busy && <p className="mt-2 rounded-lg border border-bb-border bg-bb-raised p-2 text-xs text-zinc-300">Sending…</p>}
         {done && (
-          <div className="mt-3 rounded-xl border border-bb-up/30 bg-bb-up/10 p-3 text-sm text-bb-up">
+          <div className="mt-2 rounded-lg border border-bb-up/30 bg-bb-up/10 p-2 text-xs text-bb-up">
             {confirmState === "confirmed" ? "Confirmed ✓" : confirmState === "failed" ? "Failed." : "Sent. Confirming…"}{" "}
             <a
               href={`${getChain(chainId).explorerUrl}/tx/${done.hash}`}
@@ -321,7 +307,7 @@ export default function EvmTradeSheet({ chainId, chainName, nativeSymbol, token,
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 underline"
             >
-              View on explorer <ExternalLink className="h-3.5 w-3.5" />
+              View on explorer <ExternalLink className="h-3 w-3" />
             </a>
           </div>
         )}
@@ -329,7 +315,7 @@ export default function EvmTradeSheet({ chainId, chainName, nativeSymbol, token,
         <button
           onClick={() => void execute()}
           disabled={!valid || busy || lowBalance}
-          className={`mt-4 h-12 w-full rounded-xl text-base font-bold text-black transition active:scale-[0.98] disabled:opacity-40 ${
+          className={`mt-3 h-11 w-full rounded-xl text-base font-bold text-black transition active:scale-[0.98] disabled:opacity-40 ${
             mode === "BUY" ? "bg-bb-up" : "bg-bb-down"
           }`}
         >
