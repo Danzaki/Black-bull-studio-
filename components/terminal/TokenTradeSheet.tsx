@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink, SlidersHorizontal, X, Zap } from "lucide-react";
+import { computePosition, sellPnl } from "@/lib/position";
 import { useWalletSession } from "@/context/WalletSessionContext";
 import { useWalletHoldings } from "@/hooks/useWalletHoldings";
 import { authedFetch } from "@/lib/authedFetch";
@@ -11,6 +12,7 @@ import type { TokenInfo } from "@/types/terminal";
 const SOL_MINT = "So11111111111111111111111111111111111111112";
 const BUY_PRESETS = ["0.01", "0.05", "0.1", "0.5"];
 const SELL_PCTS = [25, 50, 75, 100];
+const fmtN = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: n < 0.001 ? 8 : n < 1 ? 6 : 4 });
 const FEE_BUFFER_SOL = 0.005;
 
 interface TokenTradeSheetProps {
@@ -169,6 +171,21 @@ export default function TokenTradeSheet({ isOpen, onClose, token, initialMode, n
     }
   }
 
+  const [pos, setPos] = useState<ReturnType<typeof computePosition> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await authedFetch(`/api/trade-history?chain=solana&token=${token.mint}`, { cache: "no-store" });
+        const j = r.ok ? await r.json() : null;
+        if (alive && Array.isArray(j?.trades)) setPos(computePosition(j.trades));
+      } catch {}
+    })();
+    return () => {
+      alive = false;
+    };
+  }, ["solana", token.mint]);
+
   function pickBuy(a: string) {
     setBuyAmt(a);
     setSig(null);
@@ -204,6 +221,14 @@ export default function TokenTradeSheet({ isOpen, onClose, token, initialMode, n
     }`;
   const accent = mode === "BUY" ? "border-bb-up bg-bb-up/15 text-bb-up" : "border-bb-down bg-bb-down/15 text-bb-down";
   const blocked = executing || !isUnlocked;
+
+  const sellInfo = (() => {
+    if (mode !== "SELL" || !quote) return null;
+    const recv = quote.out;
+    const sold = parseFloat(pctAmount(pct));
+    if (!(recv > 0) || !(sold > 0)) return null;
+    return { recv, r: pos ? sellPnl(pos, sold, recv) : null };
+  })();
 
   return createPortal(
     <div className="fixed inset-x-0 bottom-0 z-[9999] flex justify-center">
@@ -298,6 +323,25 @@ export default function TokenTradeSheet({ isOpen, onClose, token, initialMode, n
           <span>Slip {"Auto"}</span>
         </div>
 
+        {pos && pos.avg !== null && (
+          <p className="mt-1.5 text-[11px] text-zinc-500">
+            Your position: {fmtN(pos.qty)} {token.symbol} · cost {fmtN(pos.cost)} SOL · avg {fmtN(pos.avg)}
+          </p>
+        )}
+        {sellInfo && (
+          <div className="mt-1.5 rounded-lg border border-bb-border bg-bb-raised px-2.5 py-1.5 text-xs">
+            <p className="text-zinc-300">You receive ≈ <span className="font-semibold text-white">{fmtN(sellInfo.recv)} SOL</span></p>
+            {sellInfo.r ? (
+              <p className={sellInfo.r.pnl >= 0 ? "text-bb-up" : "text-bb-down"}>
+                {sellInfo.r.pnl >= 0 ? "Profit" : "Loss"} ≈ {sellInfo.r.pnl >= 0 ? "+" : "-"}{fmtN(Math.abs(sellInfo.r.pnl))} SOL
+                {sellInfo.r.pct !== null ? ` (${sellInfo.r.pct >= 0 ? "+" : ""}${sellInfo.r.pct.toFixed(1)}%)` : ""}
+                {sellInfo.r.partial && <span className="text-zinc-500"> · only the part bought in this app</span>}
+              </p>
+            ) : (
+              <p className="text-zinc-500">No buy record in this app, so profit or loss cannot be shown.</p>
+            )}
+          </div>
+        )}
         {!isUnlocked && <p className="mt-1.5 text-xs text-zinc-400">Your wallet is still being set up. Try again in a moment.</p>}
         {quoteErr && !executing && <p className="mt-1.5 text-xs text-bb-down">{quoteErr}</p>}
         {lowBalance && <p className="mt-1.5 text-xs text-bb-down">Not enough SOL (keep about 0.005 SOL for fees).</p>}

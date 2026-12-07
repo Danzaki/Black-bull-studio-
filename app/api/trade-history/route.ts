@@ -4,6 +4,8 @@ import { getUserFromRequest } from "@/lib/supabaseServer";
 
 export const dynamic = "force-dynamic";
 
+const ADDR = /^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/;
+
 export async function GET(request: NextRequest) {
   const user = await getUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
@@ -12,14 +14,23 @@ export async function GET(request: NextRequest) {
   if (!url || !key) return NextResponse.json({ error: "Not configured." }, { status: 500 });
 
   const chain = request.nextUrl.searchParams.get("chain");
-  let q = createClient(url, key)
-    .from("trade_history")
-    .select("chain,side,token_address,token_symbol,amount,amount_unit,tx_hash,created_at")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(40);
-  if (chain === "solana" || chain === "base" || chain === "bsc") q = q.eq("chain", chain);
-  const { data, error } = await q;
+  const token = request.nextUrl.searchParams.get("token");
+  const db: any = createClient(url, key);
+  const build = (cols: string) => {
+    let q = db
+      .from("trade_history")
+      .select(cols)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(token ? 200 : 40);
+    if (chain === "solana" || chain === "base" || chain === "bsc") q = q.eq("chain", chain);
+    if (token && ADDR.test(token)) q = q.ilike("token_address", token);
+    return q;
+  };
+  let { data, error } = await build(
+    "chain,side,token_address,token_symbol,amount,amount_unit,token_amount,native_amount,tx_hash,created_at",
+  );
+  if (error) ({ data, error } = await build("chain,side,token_address,token_symbol,amount,amount_unit,tx_hash,created_at"));
   if (error) return NextResponse.json({ error: "Could not load trades." }, { status: 500 });
   return NextResponse.json({ trades: data ?? [] });
 }

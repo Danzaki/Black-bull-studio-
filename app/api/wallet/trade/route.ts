@@ -92,7 +92,21 @@ export async function POST(request: NextRequest) {
     if (!execRes.ok || !exec || exec.status === "Failed") {
       return NextResponse.json({ error: exec?.error || "Swap failed.", signature: exec?.signature ?? null }, { status: 502 });
     }
-    await recordTrade({ userId: user.id, chain: "solana", side: mode, token: mint, symbol: body.symbol, amount: amountStr, unit: mode === "BUY" ? "SOL" : "TOKEN", hash: exec.signature });
+    let tokenAmount: number | null = null;
+    let nativeAmount: number | null = null;
+    try {
+      const dec = (await connection.getTokenSupply(new PublicKey(mint))).value.decimals;
+      const inRes = Number(exec.inputAmountResult);
+      const outRes = Number(exec.outputAmountResult);
+      if (mode === "BUY") {
+        nativeAmount = Number.isFinite(inRes) && inRes > 0 ? inRes / 1e9 : Number(amountStr);
+        tokenAmount = Number.isFinite(outRes) && outRes > 0 ? outRes / Math.pow(10, dec) : null;
+      } else {
+        tokenAmount = Number.isFinite(inRes) && inRes > 0 ? inRes / Math.pow(10, dec) : Number(amountStr);
+        nativeAmount = Number.isFinite(outRes) && outRes > 0 ? outRes / 1e9 : null;
+      }
+    } catch {}
+    await recordTrade({ userId: user.id, chain: "solana", side: mode, token: mint, symbol: body.symbol, amount: amountStr, unit: mode === "BUY" ? "SOL" : "TOKEN", hash: exec.signature, tokenAmount, nativeAmount });
     return NextResponse.json({ success: true, signature: exec.signature });
   } catch {
     return NextResponse.json({ error: "Unable to reach Jupiter." }, { status: 502 });
