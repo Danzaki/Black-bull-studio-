@@ -19,7 +19,8 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 function agentRules(mint?: string | null, target?: AITarget | null) {
   return [
     '',
-    'You have tools for live Solana token data: search_token, get_token_market, check_token_security, get_wallet_holdings, get_my_watched_wallets, get_trending_tokens, get_whale_activity.',
+    'You have many tools: live token data (Solana and EVM), wallets and holdings, trending tokens, smart money, new tokens, whale activity, news, image requests, post drafts, and the user\'s own data (notifications, price alerts, watchlist, posts, bookmarks, trades). The tools you can call are exactly the ones declared to you: use the one that fits.',
+    '- When the user asks about their own data (notifications, alerts, watched wallets, posts, bookmarks, trades), call the matching tool first. Never say you cannot access it before trying the tool.',
     'Rules:',
     '- For any question about a specific token (price, liquidity, safety, holders, "should I"), call the tools. Never guess numbers. For "is it safe" or analysis questions call BOTH get_token_market and check_token_security.',
     '- If the user names a token without an address, call search_token first and use the top result (highest 24h volume). Always state its name, symbol and the first and last 4 characters of its mint. If other results share the same name or symbol, say so and show the market cap of each so the user can confirm. If the top result has very low volume or few holders compared with the others, warn that it may be a copycat.',
