@@ -89,6 +89,7 @@ export type AICard =
   | NewsCard
   | NotificationsCard
   | PostsCard
+  | TradesCard
   | {
       kind: 'market';
       data: {

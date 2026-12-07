@@ -632,6 +632,29 @@ function PostsCard({ d }: { d: Extract<AICard, { kind: 'posts' }>['data'] }) {
   );
 }
 
+function TradesCard({ d }: { d: Extract<AICard, { kind: 'trades' }>['data'] }) {
+  return (
+    <div className="rounded-xl border border-bbl-text/15 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-bbl-muted">Your trades</p>
+      <ul className="mt-2 divide-y divide-bbl-text/10">
+        {d.items.map((t, i) => (
+          <li key={i} className="flex items-center justify-between gap-2 py-2">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">
+                <span className={t.side === 'BUY' ? 'text-green-500' : 'text-rose-500'}>{t.side === 'BUY' ? 'Bought' : 'Sold'}</span> {t.symbol}
+              </p>
+              <p className="text-[11px] text-bbl-muted">
+                {t.amount !== null ? (t.side === 'BUY' ? 'Spent ' : 'Sold ') + String(Number(t.amount.toPrecision(5))) + ' ' + (t.unit === 'TOKEN' ? t.symbol : t.unit) + ' · ' : ''}{t.chain}
+              </p>
+            </div>
+            <span className="shrink-0 text-[11px] text-bbl-muted">{ago(t.at)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>['data'] }) {
   const [st, setSt] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [err, setErr] = useState('');
@@ -769,7 +792,7 @@ export function MessageExtras({ steps, cards }: { steps?: ToolStep[]; cards?: AI
         </ul>
       )}
       {cards?.map((c, i) =>
-        c.kind === 'smart-money' ? <SmartMoneyCard key={i} d={c.data} /> : c.kind === 'new-pairs' ? <NewPairsCard key={i} d={c.data} /> : c.kind === 'posts' ? <PostsCard key={i} d={c.data} /> : c.kind === 'notifications' ? <NotificationsCard key={i} d={c.data} /> : c.kind === 'news' ? <NewsCard key={i} d={c.data} /> : c.kind === 'alert-confirm' ? <AlertConfirmCard key={i} d={c.data} /> : c.kind === 'image-confirm' ? <ImageConfirmCard key={i} d={c.data} /> : c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} risk={riskFor(cards, c.data.mint)} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
+        c.kind === 'smart-money' ? <SmartMoneyCard key={i} d={c.data} /> : c.kind === 'new-pairs' ? <NewPairsCard key={i} d={c.data} /> : c.kind === 'trades' ? <TradesCard key={i} d={c.data} /> : c.kind === 'posts' ? <PostsCard key={i} d={c.data} /> : c.kind === 'notifications' ? <NotificationsCard key={i} d={c.data} /> : c.kind === 'news' ? <NewsCard key={i} d={c.data} /> : c.kind === 'alert-confirm' ? <AlertConfirmCard key={i} d={c.data} /> : c.kind === 'image-confirm' ? <ImageConfirmCard key={i} d={c.data} /> : c.kind === 'holdings' ? <HoldingsCard key={i} d={c.data} /> : c.kind === 'whales' ? <WhalesCard key={i} d={c.data} /> : c.kind === 'watch-confirm' ? <WatchConfirmCard key={i} d={c.data} /> : c.kind === 'trending' ? <TrendingCard key={i} d={c.data} /> : c.kind === 'market' ? <MarketCard key={i} d={c.data} risk={riskFor(cards, c.data.mint)} /> : c.kind === 'evm-risk' ? <EvmRiskCard key={i} d={c.data} /> : <RiskCard key={i} d={c.data} />,
       )}
     </div>
   );
