@@ -173,11 +173,24 @@ const BASE_TOOLS: Tool[] = [
         byMint.set(mint, e);
       }
       const all = Array.from(byMint.values()).sort((x, y) => y.volume24hUsd - x.volume24hUsd);
+      const KNOWN: Record<string, string> = {
+        SOL: 'So11111111111111111111111111111111111111112',
+        USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+        USDT: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+        BONK: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+        JUP: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+      };
+      const wk = KNOWN[q.toUpperCase()];
+      if (wk) {
+        const i = all.findIndex((e) => e.mint === wk);
+        if (i > 0) all.unshift(all.splice(i, 1)[0]);
+      }
+      for (const e of all) if (e.marketCap && e.marketCap > 5e11) (e as any).suspicious = true;
       return {
         data: {
           results: all.slice(0, 5),
           note: all.length
-            ? 'Ranked by total 24h trading volume. Several tokens can share one name: if so, tell the user and show the market cap of each.'
+            ? 'Ranked by total 24h trading volume. Several tokens can share one name: if so, tell the user and show the market cap of each. A result marked suspicious has an impossible market cap and is a copycat: never analyze it as the real token.'
             : 'No Solana token found',
         },
       };
