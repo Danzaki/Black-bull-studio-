@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
           .insert({ hash, user_id: user.id, chain: chainId, fee_wei: feeAmt.toString(), fee_address: fee.address });
         if (insErr) console.error("evm-swap fee row:", insErr.message);
       }
-      await recordTrade({ userId: user.id, chain: chainId, side: "BUY", token: token, symbol: body.symbol, amount: amt, unit: chainId === "bsc" ? "BNB" : "ETH", hash, tokenAmount: priceRoute?.destAmount ? Number(priceRoute.destAmount) / Math.pow(10, tokenDec) : null, nativeAmount: Number(amt) });
+      await recordTrade({ userId: user.id, chain: chainId, side: "BUY", token: token, symbol: body.symbol, amount: amt, unit: chainId === "bsc" ? "BNB" : "ETH", hash, tokenAmount: priceRoute?.destAmount ? Number(priceRoute.destAmount) / Math.pow(10, tokenDec) : null, nativeAmount: Number(amt), usdValue: (() => { const s = Number(priceRoute?.srcUSD); const w = Number(formatEther(swapIn)); return Number.isFinite(s) && s > 0 && w > 0 ? (s / w) * Number(amt) : null; })() });
       return NextResponse.json({ success: true, hash, pending: true });
     }
 
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
       return bad(why.includes("0xcea9e31d") ? "The price moved, or this token takes a fee on every trade, so you would receive less than your slippage allows. Raise slippage (try 10%) and try again." : "This swap would fail (" + why + ")", 422);
     }
     const hash = await wcAttr.sendTransaction({ to, data, value: BigInt(0), gas: (gas * BigInt(12)) / BigInt(10) });
-    await recordTrade({ userId: user.id, chain: chainId, side: "SELL", token: token, symbol: body.symbol, amount: Number(amountIn) / Math.pow(10, tokenDec), unit: "TOKEN", hash, tokenAmount: Number(amountIn) / Math.pow(10, tokenDec), nativeAmount: priceRoute?.destAmount ? Number(priceRoute.destAmount) / 1e18 : null });
+    await recordTrade({ userId: user.id, chain: chainId, side: "SELL", token: token, symbol: body.symbol, amount: Number(amountIn) / Math.pow(10, tokenDec), unit: "TOKEN", hash, tokenAmount: Number(amountIn) / Math.pow(10, tokenDec), nativeAmount: priceRoute?.destAmount ? Number(priceRoute.destAmount) / 1e18 : null, usdValue: Number(priceRoute?.destUSD) > 0 ? Number(priceRoute.destUSD) : null });
     return NextResponse.json({ success: true, hash, pending: true });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

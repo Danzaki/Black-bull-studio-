@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink, SlidersHorizontal, X, Zap } from "lucide-react";
-import { computePosition, sellPnl } from "@/lib/position";
+import { computePosition, sellPnlUsd, usdFmt, pxFmt } from "@/lib/position";
+import { useSolanaPrice } from "@/hooks/useSolanaPrice";
 import { useWalletSession } from "@/context/WalletSessionContext";
 import { useWalletHoldings } from "@/hooks/useWalletHoldings";
 import { authedFetch } from "@/lib/authedFetch";
@@ -171,14 +172,17 @@ export default function TokenTradeSheet({ isOpen, onClose, token, initialMode, n
     }
   }
 
-  const [pos, setPos] = useState<ReturnType<typeof computePosition> | null>(null);
+  const [rows, setRows] = useState<any[] | null>(null);
+  const { price: solUsd } = useSolanaPrice("SOL");
+  const nativeUsd = solUsd ?? null;
+  const pos = useMemo(() => (rows ? computePosition(rows, nativeUsd) : null), [rows, nativeUsd]);
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
         const r = await authedFetch(`/api/trade-history?chain=solana&token=${token.mint}`, { cache: "no-store" });
         const j = r.ok ? await r.json() : null;
-        if (alive && Array.isArray(j?.trades)) setPos(computePosition(j.trades));
+        if (alive && Array.isArray(j?.trades)) setRows(j.trades);
       } catch {}
     })();
     return () => {
@@ -227,7 +231,7 @@ export default function TokenTradeSheet({ isOpen, onClose, token, initialMode, n
     const recv = quote.out;
     const sold = parseFloat(pctAmount(pct));
     if (!(recv > 0) || !(sold > 0)) return null;
-    return { recv, r: pos ? sellPnl(pos, sold, recv) : null };
+    return { recv, u: pos && nativeUsd ? sellPnlUsd(pos, sold, recv * nativeUsd) : null };
   })();
 
   return createPortal(
@@ -323,19 +327,22 @@ export default function TokenTradeSheet({ isOpen, onClose, token, initialMode, n
           <span>Slip {"Auto"}</span>
         </div>
 
-        {pos && pos.avg !== null && (
+        {pos && pos.usdOk && pos.avgUsd !== null && (
           <p className="mt-1.5 text-[11px] text-zinc-500">
-            Your position: {fmtN(pos.qty)} {token.symbol} · cost {fmtN(pos.cost)} SOL · avg {fmtN(pos.avg)}
+            Your position: {fmtN(pos.qty)} {token.symbol} · bought {usdFmt(pos.costUsd)} · avg {pxFmt(pos.avgUsd)}{pos.approxUsd ? " (est.)" : ""}
           </p>
         )}
         {sellInfo && (
           <div className="mt-1.5 rounded-lg border border-bb-border bg-bb-raised px-2.5 py-1.5 text-xs">
-            <p className="text-zinc-300">You receive ≈ <span className="font-semibold text-white">{fmtN(sellInfo.recv)} SOL</span></p>
-            {sellInfo.r ? (
-              <p className={sellInfo.r.pnl >= 0 ? "text-bb-up" : "text-bb-down"}>
-                {sellInfo.r.pnl >= 0 ? "Profit" : "Loss"} ≈ {sellInfo.r.pnl >= 0 ? "+" : "-"}{fmtN(Math.abs(sellInfo.r.pnl))} SOL
-                {sellInfo.r.pct !== null ? ` (${sellInfo.r.pct >= 0 ? "+" : ""}${sellInfo.r.pct.toFixed(1)}%)` : ""}
-                {sellInfo.r.partial && <span className="text-zinc-500"> · only the part bought in this app</span>}
+            <p className="text-zinc-300">
+              You receive ≈ <span className="font-semibold text-white">{fmtN(sellInfo.recv)} SOL</span>
+              {nativeUsd ? <span className="text-zinc-400"> (~{usdFmt(sellInfo.recv * nativeUsd)})</span> : null}
+            </p>
+            {sellInfo.u ? (
+              <p className={sellInfo.u.pnl >= 0 ? "text-bb-up" : "text-bb-down"}>
+                {sellInfo.u.pnl >= 0 ? "Profit" : "Loss"} ≈ {sellInfo.u.pnl >= 0 ? "+" : "-"}{usdFmt(Math.abs(sellInfo.u.pnl))}
+                {sellInfo.u.pct !== null ? ` (${sellInfo.u.pct >= 0 ? "+" : ""}${sellInfo.u.pct.toFixed(1)}%)` : ""}
+                {sellInfo.u.partial && <span className="text-zinc-500"> · only the part bought in this app</span>}
               </p>
             ) : (
               <p className="text-zinc-500">No buy record in this app, so profit or loss cannot be shown.</p>

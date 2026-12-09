@@ -5,6 +5,11 @@ import { getUserFromRequest } from "@/lib/supabaseServer";
 export const dynamic = "force-dynamic";
 
 const ADDR = /^(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/;
+const COLS = [
+  "chain,side,token_address,token_symbol,amount,amount_unit,token_amount,native_amount,usd_value,tx_hash,created_at",
+  "chain,side,token_address,token_symbol,amount,amount_unit,token_amount,native_amount,tx_hash,created_at",
+  "chain,side,token_address,token_symbol,amount,amount_unit,tx_hash,created_at",
+];
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromRequest(request);
@@ -27,10 +32,9 @@ export async function GET(request: NextRequest) {
     if (token && ADDR.test(token)) q = q.ilike("token_address", token);
     return q;
   };
-  let { data, error } = await build(
-    "chain,side,token_address,token_symbol,amount,amount_unit,token_amount,native_amount,tx_hash,created_at",
-  );
-  if (error) ({ data, error } = await build("chain,side,token_address,token_symbol,amount,amount_unit,tx_hash,created_at"));
-  if (error) return NextResponse.json({ error: "Could not load trades." }, { status: 500 });
-  return NextResponse.json({ trades: data ?? [] });
+  for (const cols of COLS) {
+    const { data, error } = await build(cols);
+    if (!error) return NextResponse.json({ trades: data ?? [] });
+  }
+  return NextResponse.json({ error: "Could not load trades." }, { status: 500 });
 }

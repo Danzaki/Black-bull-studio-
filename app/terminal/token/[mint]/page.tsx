@@ -29,6 +29,7 @@ import { useSolanaWebSocket } from "@/hooks/useSolanaWebSocket";
 import { useRugCheck } from "@/hooks/useRugCheck";
 import { useTokenOHLCV } from "@/hooks/useTokenOHLCV";
 import { useSolanaPrice } from "@/hooks/useSolanaPrice";
+import PositionStrip from "@/components/terminal/PositionStrip";
 import { useCurveDetails } from "@/hooks/useCurveDetails";
 import { useCurveCandles } from "@/hooks/useCurveCandles";
 
@@ -262,6 +263,7 @@ function TokenDetailInner() {
   };
 
   const { price: livePrice } = useSolanaPrice(mint);
+  const { price: solUsd } = useSolanaPrice("SOL");
   const curveUsd = useCurveDetails(mint, !poolAddress);
   const price = livePrice ?? details?.priceUsd ?? curveUsd?.priceUsd ?? null;
   const mcapUsd = details?.marketCapUsd ?? curveUsd?.mcapUsd ?? null;
@@ -291,7 +293,7 @@ function TokenDetailInner() {
   }
 
   return (
-    <div className="min-h-screen bg-bb-bg pb-24 text-zinc-100">
+    <div className="min-h-screen bg-bb-bg pb-40 text-zinc-100">
       {/* Top terminal bar */}
       <header className="sticky top-0 z-40 border-b border-bb-border/90 bg-bb-bg/95 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-[1500px] items-center gap-3 px-3 sm:px-5">
@@ -718,6 +720,7 @@ function TokenDetailInner() {
 
       {/* Persistent trading actions */}
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-bb-border bg-bb-bg/95 p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:p-3">
+        <PositionStrip chain="solana" token={mint} symbol={symbol} priceUsd={price} nativeUsd={solUsd ?? null} />
         <div className="mx-auto grid max-w-[1500px] grid-cols-2 gap-2.5">
           <button
             type="button"

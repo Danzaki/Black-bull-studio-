@@ -11,6 +11,7 @@ export type TradeRecord = {
   hash?: string | null;
   tokenAmount?: number | null;
   nativeAmount?: number | null;
+  usdValue?: number | null;
 };
 
 const fin = (v: unknown): number | null => {
@@ -39,16 +40,19 @@ export async function recordTrade(t: TradeRecord): Promise<void> {
       tx_hash: t.hash ? String(t.hash).slice(0, 100) : null,
     };
     const db: any = createClient(url, key);
-    const { error } = await db.from("trade_history").insert({
-      ...base,
-      token_amount: fin(t.tokenAmount),
-      native_amount: fin(t.nativeAmount),
-    });
-    if (error) {
-      // the new columns may not exist yet: keep the basic record
-      const { error: e2 } = await db.from("trade_history").insert(base);
-      if (e2) console.error("trade_history insert:", e2.message);
+    // newest columns first; if a column does not exist yet, fall back to the basic record
+    const attempts: Record<string, unknown>[] = [
+      { token_amount: fin(t.tokenAmount), native_amount: fin(t.nativeAmount), usd_value: fin(t.usdValue) },
+      { token_amount: fin(t.tokenAmount), native_amount: fin(t.nativeAmount) },
+      {},
+    ];
+    let last = "";
+    for (const extra of attempts) {
+      const { error } = await db.from("trade_history").insert({ ...base, ...extra });
+      if (!error) return;
+      last = error.message;
     }
+    console.error("trade_history insert:", last);
   } catch (e) {
     console.error("trade_history:", e instanceof Error ? e.message : String(e));
   }

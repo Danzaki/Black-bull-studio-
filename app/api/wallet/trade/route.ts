@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
         nativeAmount = Number.isFinite(outRes) && outRes > 0 ? outRes / 1e9 : null;
       }
     } catch {}
-    await recordTrade({ userId: user.id, chain: "solana", side: mode, token: mint, symbol: body.symbol, amount: amountStr, unit: mode === "BUY" ? "SOL" : "TOKEN", hash: exec.signature, tokenAmount, nativeAmount });
+    await recordTrade({ userId: user.id, chain: "solana", side: mode, token: mint, symbol: body.symbol, amount: amountStr, unit: mode === "BUY" ? "SOL" : "TOKEN", hash: exec.signature, tokenAmount, nativeAmount, usdValue: (() => { const u = Number(mode === "BUY" ? order?.inUsdValue : order?.outUsdValue); return Number.isFinite(u) && u > 0 ? u : null; })() });
     return NextResponse.json({ success: true, signature: exec.signature });
   } catch {
     return NextResponse.json({ error: "Unable to reach Jupiter." }, { status: 502 });
