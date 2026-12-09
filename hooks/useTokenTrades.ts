@@ -59,7 +59,7 @@ export function useTokenTrades(poolAddress: string | null, tokenMint: string | n
         };
       });
 
-      setTrades(parsed.slice(0, 50));
+      setTrades(parsed.slice(0, 300));
     } catch (err: any) {
       setError(err.message || "Failed to load trade history");
     } finally {

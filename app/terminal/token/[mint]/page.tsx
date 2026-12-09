@@ -30,6 +30,7 @@ import { useRugCheck } from "@/hooks/useRugCheck";
 import { useTokenOHLCV } from "@/hooks/useTokenOHLCV";
 import { useSolanaPrice } from "@/hooks/useSolanaPrice";
 import PositionStrip from "@/components/terminal/PositionStrip";
+import TokenActivity from "@/components/terminal/TokenActivity";
 import { useCurveDetails } from "@/hooks/useCurveDetails";
 import { useCurveCandles } from "@/hooks/useCurveCandles";
 
@@ -558,7 +559,7 @@ function TokenDetailInner() {
                     description="There is no recent trade activity available for this pool."
                   />
                 ) : (
-                  <TradeTable trades={trades.slice(0, 5)} onSelectTrader={setSelectedWallet} />
+                  <TokenActivity chain="solana" token={mint} symbol={symbol} trades={trades} onSelectTrader={setSelectedWallet} />
                 )}
               </section>
             </div>

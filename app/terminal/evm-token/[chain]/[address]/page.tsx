@@ -13,6 +13,7 @@ import { useChainTrades } from "@/hooks/useChainTrades";
 import type { Timeframe } from "@/types/terminal";
 import EvmTradeSheet from "@/components/terminal/EvmTradeSheet";
 import PositionStrip from "@/components/terminal/PositionStrip";
+import TokenActivity from "@/components/terminal/TokenActivity";
 
 const SolanaTradingChart = dynamic(() => import("@/components/terminal/SolanaTradingChart"), {
   ssr: false,
@@ -356,7 +357,7 @@ function TradeTable({ trades, onSelectTrader }: { trades: any[]; onSelectTrader:
                 ) : trades.length === 0 ? (
                   <EmptyState title="No recent trades" description="There is no recent trade activity available for this pool." />
                 ) : (
-                  <TradeTable trades={trades.slice(0, 5)} onSelectTrader={setSelectedWallet} />
+                  <TokenActivity chain={chain.id as "bsc" | "base"} token={address} symbol={symbol} trades={trades} onSelectTrader={setSelectedWallet} />
                 )}
               </section>
             </div>
