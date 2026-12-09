@@ -12,6 +12,7 @@ import { useChainOHLCV } from "@/hooks/useChainOHLCV";
 import { useChainTrades } from "@/hooks/useChainTrades";
 import type { Timeframe } from "@/types/terminal";
 import EvmTradeSheet from "@/components/terminal/EvmTradeSheet";
+import PositionStrip from "@/components/terminal/PositionStrip";
 
 const SolanaTradingChart = dynamic(() => import("@/components/terminal/SolanaTradingChart"), {
   ssr: false,
@@ -194,6 +195,19 @@ function TradeTable({ trades, onSelectTrader }: { trades: any[]; onSelectTrader:
   const price: number | null = token?.priceUsd || null;
   const change: number | null = token?.change24h ?? null;
   const isUp = change !== null && change >= 0;
+  const [nativeUsd, setNativeUsd] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/chain/native-price?chain=${chain.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (alive && Number(j?.priceUsd) > 0) setNativeUsd(Number(j.priceUsd));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [chain.id]);
 
   async function copyAddr() {
     try {
@@ -214,7 +228,7 @@ function TradeTable({ trades, onSelectTrader }: { trades: any[]; onSelectTrader:
     "border-bb-down/20 bg-bb-down/10 text-bb-down";
 
   return (
-    <div className="min-h-screen bg-bb-bg pb-24 text-zinc-100">
+    <div className="min-h-screen bg-bb-bg pb-40 text-zinc-100">
       {tradeMode && (
         <EvmTradeSheet
           chainId={chain.id as "bsc" | "base"}
@@ -475,6 +489,7 @@ function TradeTable({ trades, onSelectTrader }: { trades: any[]; onSelectTrader:
       )}
 
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-bb-border bg-bb-bg/95 p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:p-3">
+        <PositionStrip chain={chain.id as "bsc" | "base"} token={address} symbol={symbol} priceUsd={price} nativeUsd={nativeUsd} />
         <div className="mx-auto grid max-w-[1500px] grid-cols-2 gap-2.5">
           <button type="button" onClick={() => openTrade("Buy")} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-bb-up text-base font-bold text-black transition-all duration-150 active:scale-[0.97]">
             <Zap className="h-4 w-4 fill-current" />Buy {symbol}
