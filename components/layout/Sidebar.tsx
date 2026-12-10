@@ -46,7 +46,7 @@ export default function Sidebar() {
 
   const navItems = [
     { name: 'Home', href: '/community', icon: Home },
-    { name: 'Explore', href: '/explore', icon: Search },
+    { name: 'Stocks', href: '/stocks', icon: TrendingUp },
     { name: 'Notifications', href: '/notifications', icon: Bell },
     { name: 'Bookmarks', href: '/bookmarks', icon: Bookmark },
     { name: 'Profile', href: '/profile', icon: User },

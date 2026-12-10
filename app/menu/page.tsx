@@ -54,7 +54,7 @@ export default function MenuPage() {
   const gridItems = [
     { label: 'Profile', href: '/profile', icon: User },
     { label: 'Bookmarks', href: '/bookmarks', icon: Bookmark },
-    { label: 'Explore', href: '/explore', icon: Search },
+    { label: 'Stocks', href: '/stocks', icon: TrendingUp },
     { label: 'Notifications', href: '/notifications', icon: Bell },
     { label: 'Chat', href: '/chat', icon: MessageSquare },
     { label: 'Create Post', href: '/create-post', icon: PlusCircle },

@@ -14,7 +14,7 @@ import { Home, Bell, MessageSquare, Compass, Plus, Activity, Sparkles, Search } 
 
 const NAV = [
   { label: 'Home', href: '/community', icon: Home },
-  { label: 'Explore', href: '/explore', icon: Compass },
+  { label: 'Stocks', href: '/stocks', icon: TrendingUp },
   { label: 'Post', href: '/create-post', icon: Plus, create: true },
   { label: 'Terminal', href: '/terminal', icon: Activity },
   { label: 'Studio', href: '/studio', icon: Sparkles },
