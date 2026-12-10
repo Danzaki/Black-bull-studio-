@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Check, Copy, RefreshCw, Search, ShieldCheck, Star, Bell } from 'lucide-react';
 import { useChainOHLCV } from '@/hooks/useChainOHLCV';
@@ -186,6 +187,7 @@ type Props = {
 };
 
 export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props) {
+  const router = useRouter();
   const [sel, setSel] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [ack, setAck] = useState(false);
@@ -329,7 +331,7 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
             const t = navState(x);
             const warn = t.tone !== 'ok';
             return (
-              <button key={x.address} onClick={() => { setSel(x.address); setAck(false); setConfirm(false); }} className="flex w-full items-center gap-2.5 py-2.5 text-left active:bg-white/5">
+              <button key={x.address} onClick={() => router.push('/stocks/' + x.address)} className="flex w-full items-center gap-2.5 py-2.5 text-left active:bg-white/5">
                 <Logo s={x} size={40} />
                 <span className="min-w-0 flex-1 basis-0">
                   <span className="flex items-center gap-1.5">
@@ -357,7 +359,7 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
               </summary>
               <div className="divide-y divide-bx-border/60 px-4">
                 {rest.map((x) => (
-                  <button key={x.address} onClick={() => { setSel(x.address); setAck(false); setConfirm(false); }} className="flex w-full items-center gap-3 py-2.5 text-left active:bg-white/5">
+                  <button key={x.address} onClick={() => router.push('/stocks/' + x.address)} className="flex w-full items-center gap-3 py-2.5 text-left active:bg-white/5">
                     <Logo s={x} size={32} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-display text-[14px] font-bold">{tick(x)}</span>
