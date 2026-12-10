@@ -118,7 +118,7 @@ function Spark({ trend, up }: { trend: number[] | null; up: boolean }) {
   const min = Math.min(...pts), max = Math.max(...pts), rng = max - min || 1;
   const d = pts.map((v, i) => (i ? 'L' : 'M') + (i * 12).toFixed(0) + ' ' + (24 - ((v - min) / rng) * 22).toFixed(1)).join(' ');
   return (
-    <svg viewBox="0 0 48 26" className="block h-7 w-12 shrink-0" aria-hidden>
+    <svg viewBox="0 0 48 26" className="block h-7 w-10 shrink-0" aria-hidden>
       <path d={d} fill="none" stroke={up ? '#6ee7b7' : '#fda4af'} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
@@ -344,7 +344,7 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
                   <span className="block text-[11px] tabular-nums text-bx-muted">{x.liquidity ? fmtUsd(x.liquidity) + ' liq' : 'No DEX price'}</span>
                 </span>
                 <Spark trend={x.trend} up={(x.change24h ?? 0) >= 0} />
-                <span className={'w-16 shrink-0 rounded-md py-1 text-center text-[12px] font-bold tabular-nums ' + chgTone(x)}>{x.change24h == null ? '--' : (x.change24h >= 0 ? '+' : '') + x.change24h.toFixed(2) + '%'}</span>
+                <span className={'shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-center text-[12px] font-bold tabular-nums ' + chgTone(x)}>{x.change24h == null ? '--' : (x.change24h >= 0 ? '+' : '') + x.change24h.toFixed(2) + '%'}</span>
               </button>
             );
           })}

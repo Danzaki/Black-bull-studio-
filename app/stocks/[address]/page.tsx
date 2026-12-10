@@ -213,7 +213,7 @@ export default function StockPage() {
           chainName="Base"
           nativeSymbol="ETH"
           token={{ address: stock.address, symbol: stock.symbol }}
-          initialMode="buy"
+          initialMode="BUY"
           onClose={() => setTradeOpen(false)}
           noOneTap
         />
