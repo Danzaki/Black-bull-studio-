@@ -10,6 +10,7 @@ import { gapText, isStocksData, MIN_LIQ, RISKS, tick } from '@/lib/stocks/format
 import { loadWatch, saveWatch } from '@/lib/stockWatch';
 import { Logo, PriceChart } from '@/components/stocks/StockParts';
 import StockAbout from '@/components/stocks/StockAbout';
+import StockHistory from '@/components/stocks/StockHistory';
 import TradeFooter from '@/components/stocks/TradeFooter';
 
 const EvmTradeSheet = dynamic(() => import('@/components/terminal/EvmTradeSheet'), {
@@ -251,9 +252,7 @@ export default function StockPage() {
           )}
 
           {tab === 'history' && (
-            <p className="rounded-xl bg-[var(--bb-surface)] p-4 text-[14px] text-[var(--bb-text-muted)]">
-              Trade history for this stock will show here in the next update.
-            </p>
+            <StockHistory stock={stock} />
           )}
 
           {tab === 'risk' && (
