@@ -2,7 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Post, Profile } from '@/types/community';
 import { FEED_PAGE_SIZE, type FeedItem, type FeedPage, type FeedTab } from './types';
 
-type PostRow = Post & { quoted_post_id?: string | null };
+type PostRow = Post & {
+  quoted_post_id?: string | null;
+  reposts_count?: number;
+  quotes_count?: number;
+};
 
 type RepostRow = {
   id: string;
@@ -24,7 +28,6 @@ type Engagement = {
   liked: Set<string>;
   reposted: Set<string>;
   bookmarked: Set<string>;
-  counts: Record<string, number>;
 };
 
 const POST_SELECT = '*, profiles(*)';
@@ -108,36 +111,31 @@ async function loadEngagement(
   postIds: string[],
   userId: string | null,
 ): Promise<Engagement> {
-  const result: Engagement = {
-    liked: new Set(),
-    reposted: new Set(),
-    bookmarked: new Set(),
-    counts: {},
-  };
-  if (postIds.length === 0) return result;
+  const result: Engagement = { liked: new Set(), reposted: new Set(), bookmarked: new Set() };
+  if (!userId || postIds.length === 0) return result;
 
-  const none = Promise.resolve({ data: [], error: null });
-  const [likes, reposts, bookmarks, quotes] = await Promise.all([
-    userId
-      ? supabase.from('likes').select('post_id').in('post_id', postIds).eq('user_id', userId)
-      : none,
-    supabase.from('reposts').select('post_id, user_id').in('post_id', postIds).is('quote_content', null),
-    userId
-      ? supabase.from('bookmarks').select('post_id').in('post_id', postIds).eq('user_id', userId)
-      : none,
-    supabase.from('posts').select('quoted_post_id').in('quoted_post_id', postIds),
+  const [likes, reposts, bookmarks] = await Promise.all([
+    supabase.from('likes').select('post_id').in('post_id', postIds).eq('user_id', userId),
+    supabase
+      .from('reposts')
+      .select('post_id')
+      .in('post_id', postIds)
+      .eq('user_id', userId)
+      .is('quote_content', null),
+    supabase.from('bookmarks').select('post_id').in('post_id', postIds).eq('user_id', userId),
   ]);
 
   for (const r of rows<{ post_id: string }>(likes.data)) result.liked.add(r.post_id);
+  for (const r of rows<{ post_id: string }>(reposts.data)) result.reposted.add(r.post_id);
   for (const r of rows<{ post_id: string }>(bookmarks.data)) result.bookmarked.add(r.post_id);
-  for (const r of rows<{ post_id: string; user_id: string }>(reposts.data)) {
-    result.counts[r.post_id] = (result.counts[r.post_id] ?? 0) + 1;
-    if (userId && r.user_id === userId) result.reposted.add(r.post_id);
-  }
-  for (const r of rows<{ quoted_post_id: string }>(quotes.data)) {
-    result.counts[r.quoted_post_id] = (result.counts[r.quoted_post_id] ?? 0) + 1;
-  }
   return result;
+}
+
+/** Repost + quote totals come from counters on the posts table (kept by DB triggers). */
+function countsFrom(postRows: PostRow[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const p of postRows) counts[p.id] = (p.reposts_count ?? 0) + (p.quotes_count ?? 0);
+  return counts;
 }
 
 function toPost(row: PostRow, liked: Set<string>): Post {
@@ -283,6 +281,11 @@ export async function fetchFeedPage(supabase: SupabaseClient, opts: FetchOptions
     userId,
   );
 
+  const allRows: PostRow[] = [
+    ...basePosts,
+    ...repostRows.flatMap((r) => (r.posts ? [r.posts] : [])),
+    ...Object.values(quotedById),
+  ];
   const hidden = new Set(hiddenIds);
   const items = buildItems(basePosts, repostRows, quotedById, reposters, engagement.liked)
     .filter((item) => !isHidden(item, hidden))
@@ -293,7 +296,7 @@ export async function fetchFeedPage(supabase: SupabaseClient, opts: FetchOptions
     nextCursor,
     reposted: Array.from(engagement.reposted),
     bookmarked: Array.from(engagement.bookmarked),
-    counts: engagement.counts,
+    counts: countsFrom(allRows),
     userId,
   };
 }
