@@ -3,14 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { Bell, ShieldCheck, Star } from 'lucide-react';
-import { ageText, fmtPrice, fmtUsd, navState, type Stock } from '@/lib/baseStocks';
+import { ArrowLeft, Bell, ShieldCheck, Star } from 'lucide-react';
+import { fmtPrice, fmtUsd, navState, ageText, type Stock } from '@/lib/baseStocks';
 import { getCachedStocks, setCachedStocks } from '@/lib/stocks/cache';
 import { gapText, isStocksData, MIN_LIQ, RISKS, tick } from '@/lib/stocks/format';
 import { loadWatch, saveWatch } from '@/lib/stockWatch';
-import { Frame, Logo, PriceChart } from '@/components/stocks/StockParts';
-import TradeFooter from '@/components/stocks/TradeFooter';
+import { Logo, PriceChart } from '@/components/stocks/StockParts';
 import StockAbout from '@/components/stocks/StockAbout';
+import TradeFooter from '@/components/stocks/TradeFooter';
 
 const EvmTradeSheet = dynamic(() => import('@/components/terminal/EvmTradeSheet'), {
   ssr: false,
@@ -21,6 +21,23 @@ const SetAlertModal = dynamic(() => import('@/components/terminal/SetAlertModal'
   loading: () => null,
 });
 
+type TabId = 'overview' | 'history' | 'risk';
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'history', label: 'History' },
+  { id: 'risk', label: 'Risk' },
+];
+
+function StatCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-[var(--bb-border)] bg-[var(--bb-surface)] p-3">
+      <p className="text-[11px] text-[var(--bb-text-muted)]">{label}</p>
+      <p className="mt-1 truncate text-[14px] font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
 export default function StockPage() {
   const router = useRouter();
   const params = useParams<{ address: string }>();
@@ -28,6 +45,7 @@ export default function StockPage() {
 
   const [stock, setStock] = useState<Stock | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
+  const [tab, setTab] = useState<TabId>('overview');
   const [ack, setAck] = useState(false);
   const [watched, setWatched] = useState(false);
   const [alertOpen, setAlertOpen] = useState(false);
@@ -75,42 +93,32 @@ export default function StockPage() {
 
   const back = () => router.push('/stocks');
 
-  if (status === 'loading') {
-    return (
-      <Frame onBack={back} title="Stock">
-        <p className="p-6 text-[14px] text-[var(--bb-text-muted)]">Loading...</p>
-      </Frame>
-    );
-  }
-
   if (!stock) {
     return (
-      <Frame onBack={back} title="Stock">
+      <main className="min-h-screen bg-[var(--bb-bg)] text-[var(--bb-text)]">
+        <header className="flex items-center gap-3 border-b border-[var(--bb-border)] px-4 py-3">
+          <button type="button" onClick={back} aria-label="Back to stocks" className="flex h-9 w-9 items-center justify-center rounded-lg">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+        </header>
         <p className="p-6 text-[14px] text-[var(--bb-text-muted)]">
-          {status === 'error' ? 'Could not load this stock. Go back and try again.' : 'This stock is not in the list.'}
+          {status === 'loading'
+            ? 'Loading...'
+            : status === 'error'
+              ? 'Could not load this stock. Go back and try again.'
+              : 'This stock is not in the list.'}
         </p>
-      </Frame>
+      </main>
     );
   }
 
   const st = navState(stock);
   const price = stock.dexPrice ?? stock.navPrice;
-  const showReference = stock.navPrice !== null && stock.navPrice !== stock.dexPrice;
   const change = stock.change24h;
-  const changeTone =
-    change == null ? 'text-[var(--bb-text-muted)]' : change >= 0 ? 'text-[var(--bb-up)]' : 'text-[var(--bb-down)]';
-
-  const stats: [string, string][] = [
-    ['Liquidity', fmtUsd(stock.liquidity)],
-    ['24h volume', fmtUsd(stock.volume24h)],
-    ['vs NAV', gapText(stock)],
-    ['NAV updated', ageText(stock.navAgeMin)],
-    [
-      'Supply',
-      stock.totalSupply === null ? '--' : stock.totalSupply.toLocaleString(undefined, { maximumFractionDigits: 0 }),
-    ],
-  ];
-  const visibleStats = stats.filter(([, v]) => v !== '--');
+  const up = (change ?? 0) >= 0;
+  const showReference = stock.navPrice !== null && stock.navPrice !== stock.dexPrice;
+  const supply =
+    stock.totalSupply === null ? '--' : stock.totalSupply.toLocaleString(undefined, { maximumFractionDigits: 0 });
 
   const warnings: string[] = [];
   if (stock.liquidity < MIN_LIQ) {
@@ -121,91 +129,146 @@ export default function StockPage() {
   }
 
   return (
-    <Frame onBack={back} title={tick(stock)}>
-      <div className="mx-auto max-w-xl px-4 pb-44 pt-5">
-        <div className="flex items-center gap-3">
-          <Logo s={stock} size={48} />
+    <main className="min-h-screen bg-[var(--bb-bg)] pb-32 text-[var(--bb-text)]">
+      <header className="sticky top-0 z-20 border-b border-[var(--bb-border)] bg-[var(--bb-bg)]/95 px-4 py-3 backdrop-blur">
+        <div className="mx-auto flex max-w-xl items-center gap-3">
+          <button
+            type="button"
+            onClick={back}
+            aria-label="Back to stocks"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--bb-text-muted)] hover:text-[var(--bb-text)]"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <Logo s={stock} size={36} />
           <div className="min-w-0 flex-1">
-            <h1 className="flex items-center gap-1.5 text-[22px] font-bold leading-6 tracking-tight">
+            <p className="flex items-center gap-1.5 text-[16px] font-bold leading-5">
               {tick(stock)}
-              <button
-                type="button"
-                aria-label={watched ? 'Remove from watchlist' : 'Add to watchlist'}
-                onClick={toggleWatch}
-                className="flex h-7 w-7 items-center justify-center"
-              >
-                <Star
-                  className={'h-[18px] w-[18px] ' + (watched ? 'fill-amber-300 text-amber-300' : 'text-[var(--bb-text-muted)]')}
-                />
-              </button>
-              {stock.pool && (
-                <button
-                  type="button"
-                  aria-label="Price alert"
-                  onClick={() => setAlertOpen(true)}
-                  className="flex h-7 w-7 items-center justify-center"
-                >
-                  <Bell className="h-[18px] w-[18px] text-[var(--bb-text-muted)]" />
-                </button>
-              )}
-              <ShieldCheck className="h-[18px] w-[18px] text-[#7aa7ff]" aria-label="In Coinbase's official list" />
-            </h1>
-            <p className="truncate text-[13px] text-[var(--bb-text-muted)]">{stock.name}</p>
-          </div>
-        </div>
-
-        <p className="mt-6 text-[40px] font-bold leading-none tracking-tight tabular-nums">{fmtPrice(price)}</p>
-        <p className={`mt-2 text-[14px] font-semibold tabular-nums ${changeTone}`}>
-          {change == null ? '24h change not available' : `${change >= 0 ? '+' : ''}${change.toFixed(2)}% in 24h`}
-        </p>
-        {showReference && (
-          <p className="mt-1 text-[12px] text-[var(--bb-text-muted)]">
-            Reference (NAV) <span className="font-semibold text-[var(--bb-text)]">{fmtPrice(stock.navPrice)}</span>
-          </p>
-        )}
-
-        <div className="mt-6">
-          {stock.pool ? (
-            <PriceChart s={stock} />
-          ) : (
-            <p className="rounded-xl bg-[var(--bb-surface)] p-4 text-[14px] text-[var(--bb-text-muted)]">
-              No DEX pool for this stock yet, so there is no chart.
+              <ShieldCheck className="h-4 w-4 text-[#7aa7ff]" aria-label="In Coinbase's official list" />
             </p>
+            <p className="truncate text-[12px] text-[var(--bb-text-muted)]">{stock.name}</p>
+          </div>
+          <button
+            type="button"
+            aria-label={watched ? 'Remove from watchlist' : 'Add to watchlist'}
+            onClick={toggleWatch}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+          >
+            <Star className={'h-5 w-5 ' + (watched ? 'fill-amber-300 text-amber-300' : 'text-[var(--bb-text-muted)]')} />
+          </button>
+          {stock.pool && (
+            <button
+              type="button"
+              aria-label="Price alert"
+              onClick={() => setAlertOpen(true)}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--bb-text-muted)]"
+            >
+              <Bell className="h-5 w-5" />
+            </button>
           )}
         </div>
+      </header>
 
-        {warnings.length > 0 && (
-          <ul className="mt-4 space-y-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[13px] text-amber-200">
-            {warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
-        )}
+      <div className="mx-auto max-w-xl px-4">
+        <section className="pt-5">
+          <div className="flex flex-wrap items-center gap-2">
+            {st.tone !== 'ok' && (
+              <span className="rounded-md bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-200">{st.label}</span>
+            )}
+          </div>
 
-        {visibleStats.length > 0 && (
-          <dl className="mt-6 grid grid-cols-2 gap-x-6">
-            {visibleStats.map(([label, value]) => (
-              <div key={label} className="border-b border-[var(--bb-border)] py-3">
-                <dt className="text-[12px] text-[var(--bb-text-muted)]">{label}</dt>
-                <dd className="mt-1 text-[16px] font-semibold tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <p className="text-[34px] font-bold leading-none tracking-tight tabular-nums">{fmtPrice(price)}</p>
+            <span
+              className={`rounded-md px-2 py-1 text-[13px] font-bold tabular-nums ${up ? 'text-[var(--bb-up)]' : 'text-[var(--bb-down)]'}`}
+              style={{ background: up ? 'rgba(52,211,153,0.12)' : 'rgba(248,113,113,0.12)' }}
+            >
+              {change == null ? '--' : `${up ? '+' : ''}${change.toFixed(2)}% 24h`}
+            </span>
+          </div>
+          {showReference && (
+            <p className="mt-2 text-[12px] text-[var(--bb-text-muted)]">
+              Reference (NAV) <span className="font-semibold text-[var(--bb-text)]">{fmtPrice(stock.navPrice)}</span>
+            </p>
+          )}
 
-        <StockAbout symbol={tick(stock)} />
+          <div className="mt-5 grid grid-cols-3 gap-2">
+            <StatCard label="Liquidity" value={fmtUsd(stock.liquidity)} />
+            <StatCard label="24h volume" value={fmtUsd(stock.volume24h)} />
+            <StatCard label="vs NAV" value={gapText(stock)} />
+          </div>
+        </section>
 
-        <details className="mt-6 rounded-xl border border-[var(--bb-border)] p-4">
-          <summary className="cursor-pointer list-none text-[14px] font-semibold">Before you trade</summary>
-          <ul className="mt-3 space-y-2 text-[13px] leading-5 text-[var(--bb-text-muted)]">
-            {RISKS.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-          <p className="mt-3 text-[12px] text-[var(--bb-text-muted)]">
-            This is information, not financial advice. You can lose money.
-          </p>
-        </details>
+        <nav className="mt-6 flex gap-6 border-b border-[var(--bb-border)]" aria-label="Stock sections">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`-mb-px border-b-2 pb-3 text-[14px] font-semibold transition ${
+                tab === t.id
+                  ? 'border-[var(--bb-accent)] text-[var(--bb-text)]'
+                  : 'border-transparent text-[var(--bb-text-muted)] hover:text-[var(--bb-text)]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="mt-5">
+          {tab === 'overview' && (
+            <div className="space-y-6">
+              {stock.pool ? (
+                <PriceChart s={stock} />
+              ) : (
+                <p className="rounded-xl bg-[var(--bb-surface)] p-4 text-[14px] text-[var(--bb-text-muted)]">
+                  No DEX pool for this stock yet, so there is no chart.
+                </p>
+              )}
+
+              {warnings.length > 0 && (
+                <ul className="space-y-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[13px] text-amber-200">
+                  {warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              )}
+
+              <StockAbout symbol={tick(stock)} />
+
+              <dl className="grid grid-cols-2 gap-x-6">
+                <div className="border-b border-[var(--bb-border)] py-3">
+                  <dt className="text-[12px] text-[var(--bb-text-muted)]">NAV updated</dt>
+                  <dd className="mt-1 text-[16px] font-semibold tabular-nums">{ageText(stock.navAgeMin)}</dd>
+                </div>
+                <div className="border-b border-[var(--bb-border)] py-3">
+                  <dt className="text-[12px] text-[var(--bb-text-muted)]">Supply</dt>
+                  <dd className="mt-1 text-[16px] font-semibold tabular-nums">{supply}</dd>
+                </div>
+              </dl>
+            </div>
+          )}
+
+          {tab === 'history' && (
+            <p className="rounded-xl bg-[var(--bb-surface)] p-4 text-[14px] text-[var(--bb-text-muted)]">
+              Trade history for this stock will show here in the next update.
+            </p>
+          )}
+
+          {tab === 'risk' && (
+            <div className="space-y-3">
+              <ul className="space-y-2 text-[13px] leading-5 text-[var(--bb-text-muted)]">
+                {RISKS.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+              <p className="text-[12px] text-[var(--bb-text-muted)]">
+                This is information, not financial advice. You can lose money.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
 
       <TradeFooter stock={stock} ack={ack} onAckChange={setAck} onTrade={() => setTradeOpen(true)} />
@@ -232,6 +295,6 @@ export default function StockPage() {
           currentPrice={stock.dexPrice}
         />
       )}
-    </Frame>
+    </main>
   );
 }

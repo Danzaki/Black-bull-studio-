@@ -12,7 +12,7 @@ import SetAlertModal from '@/components/terminal/SetAlertModal';
 import { usMarketStatus } from '@/lib/usMarket';
 import { loadWatch, saveWatch } from '@/lib/stockWatch';
 import { authedFetch } from '@/lib/authedFetch';
-import StockPortfolio from '@/components/base/StockPortfolio';
+
 import { ageText, fmtPrice, fmtUsd, navState, type Stock, type StocksData } from '@/lib/baseStocks';
 import { stockContext } from '@/lib/baseAiContext';
 import { useAIPageContext } from '@/lib/ai/contextStore';
@@ -298,7 +298,7 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
         </div>
 
         <div className="mt-3">
-          <StockPortfolio onOpen={(a) => { setSel(a); setAck(false); setConfirm(false); }} />
+          
         </div>
 
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
