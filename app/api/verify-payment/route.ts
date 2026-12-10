@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
       amount_sol: solAmount,
     });
     if (insertError) {
-      if ((insertError as any).code === '23505') return fail('Transaction already used');
+      if ((insertError as { code?: string }).code === '23505') return fail('Transaction already used');
       console.error('Payment record error:', insertError.message);
       return fail('Could not record payment', 500);
     }

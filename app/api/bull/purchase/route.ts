@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
       amount_sol: lamports / LAMPORTS_PER_SOL,
     });
     if (lockError) {
-      if ((lockError as any).code === '23505') return fail('Transaction already used');
+      if ((lockError as { code?: string }).code === '23505') return fail('Transaction already used');
       console.error('Payment record error:', lockError.message);
       return fail('Could not record payment', 500);
     }
