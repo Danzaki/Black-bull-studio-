@@ -6,6 +6,7 @@ import { getSupabaseClient } from "@/lib/supabaseClient";
 import { PostCard } from "@/components/community/PostCard";
 import type { Post } from "@/types/community";
 import { invalidateFeedCache } from "@/lib/feedCache";
+import { removePostFromFeed, keepFirstFeedPage } from "@/lib/feed/cache";
 import PromotedPost from "@/components/community/PromotedPost";
 import { useFeed } from "@/hooks/useFeed";
 import { useFollowingIds } from "@/hooks/useFollowingIds";
@@ -98,22 +99,7 @@ export default function CommunityPage() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const removeFromFeed = useCallback(
-    (id: string) => {
-      queryClient.setQueriesData({ queryKey: ["feed"] }, (old: any) => {
-        if (!old || !old.pages) return old;
-        return {
-          ...old,
-          pages: old.pages.map((pg: any) => ({
-            ...pg,
-            items: pg.items.filter(
-              (it: FeedItem) =>
-                it.post.id !== id &&
-                !(it.kind === "quote" && it.quotedPost.id === id),
-            ),
-          })),
-        };
-      });
-    },
+    (id: string) => removePostFromFeed(queryClient, id),
     [queryClient],
   );
 
@@ -200,15 +186,7 @@ export default function CommunityPage() {
   async function showNewPosts() {
     setNewPostsCount(0);
     latestSeenTimeRef.current = null;
-    queryClient.setQueryData(["feed", activeTab], (old: any) =>
-      old
-        ? {
-            ...old,
-            pages: old.pages.slice(0, 1),
-            pageParams: old.pageParams.slice(0, 1),
-          }
-        : old,
-    );
+    keepFirstFeedPage(queryClient, activeTab);
     window.scrollTo({ top: 0, behavior: "smooth" });
     await refetch();
   }
