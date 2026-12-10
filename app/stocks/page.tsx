@@ -5,21 +5,18 @@ import { useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import StocksTab from '@/components/base/StocksTab';
 import { getCachedStocks, setCachedStocks } from '@/lib/stocks/cache';
+import { isStocksData } from '@/lib/stocks/format';
 import type { StocksData } from '@/lib/baseStocks';
 
-// Scoped dark palette: StocksTab reads --bx-* tokens, so we set them on this wrapper only.
+// StocksTab reads --bx-* tokens directly as CSS colors, so these must be full color values.
 const DARK_TOKENS = {
-  '--bx-bg': '12 10 9',
-  '--bx-surface': '28 25 23',
-  '--bx-border': '52 47 43',
-  '--bx-text': '245 245 244',
-  '--bx-muted': '168 162 158',
-  '--bx-accent': '249 115 22',
-} as unknown as React.CSSProperties;
-
-function isStocksData(v: unknown): v is StocksData {
-  return typeof v === 'object' && v !== null && Array.isArray((v as { stocks?: unknown }).stocks);
-}
+  '--bx-bg': '#0c0a09',
+  '--bx-surface': '#1c1917',
+  '--bx-border': '#342f2b',
+  '--bx-text': '#f5f5f4',
+  '--bx-muted': '#a8a29e',
+  '--bx-accent': '#f97316',
+} as React.CSSProperties;
 
 export default function StocksListPage() {
   const router = useRouter();
@@ -48,17 +45,17 @@ export default function StocksListPage() {
   }, [load]);
 
   return (
-    <main className="min-h-screen bg-[rgb(12,10,9)]">
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/10 bg-[rgb(12,10,9)] px-3 py-3">
+    <main className="min-h-screen bg-[#0c0a09] text-[#f5f5f4]">
+      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/10 bg-[#0c0a09] px-3 py-3">
         <button
           type="button"
           onClick={() => router.push('/community')}
           aria-label="Back"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-white"
+          className="flex h-9 w-9 items-center justify-center rounded-full"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <span className="text-[15px] font-semibold text-white">Stocks</span>
+        <span className="text-[15px] font-semibold">Stocks</span>
       </header>
       <div style={DARK_TOKENS} className="mx-auto max-w-xl px-4 pb-24 pt-4">
         <StocksTab

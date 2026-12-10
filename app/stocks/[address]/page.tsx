@@ -10,6 +10,7 @@ import { gapText, isStocksData, MIN_LIQ, RISKS, tick } from '@/lib/stocks/format
 import { loadWatch, saveWatch } from '@/lib/stockWatch';
 import { Frame, Logo, PriceChart } from '@/components/stocks/StockParts';
 import TradeFooter from '@/components/stocks/TradeFooter';
+import StockAbout from '@/components/stocks/StockAbout';
 
 const EvmTradeSheet = dynamic(() => import('@/components/terminal/EvmTradeSheet'), {
   ssr: false,
@@ -191,6 +192,8 @@ export default function StockPage() {
             ))}
           </dl>
         )}
+
+        <StockAbout symbol={tick(stock)} />
 
         <details className="mt-6 rounded-xl border border-[var(--bb-border)] p-4">
           <summary className="cursor-pointer list-none text-[14px] font-semibold">Before you trade</summary>
