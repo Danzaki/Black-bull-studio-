@@ -20,35 +20,7 @@ const TIMEFRAMES: [Timeframe, string][] = [
   ['1d', '1D'],
 ];
 
-export function Logo({ s, size }: { s: Stock; size: number }) {
-  const [failed, setFailed] = useState(false);
-  if (s.iconUrl && !failed) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={s.iconUrl}
-        alt=""
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className="shrink-0 rounded-full bg-[var(--bb-surface)] object-contain"
-        style={{ width: size, height: size }}
-      />
-    );
-  }
-  return (
-    <div
-      className="flex shrink-0 items-center justify-center rounded-full font-bold text-white"
-      style={{
-        width: size,
-        height: size,
-        fontSize: size * 0.42,
-        background: `hsl(${monogramHue(s.symbol)} 55% 42%)`,
-      }}
-    >
-      {tick(s).slice(0, 1).toUpperCase()}
-    </div>
-  );
-}
+export { default as Logo } from '@/components/stocks/StockLogo';
 
 export function PriceChart({ s }: { s: Stock }) {
   const [tf, setTf] = useState<Timeframe>('1h');

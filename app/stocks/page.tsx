@@ -8,14 +8,14 @@ import { getCachedStocks, setCachedStocks } from '@/lib/stocks/cache';
 import { isStocksData } from '@/lib/stocks/format';
 import type { StocksData } from '@/lib/baseStocks';
 
-// StocksTab reads --bx-* tokens directly as CSS colors, so these must be full color values.
+// Tokens are space-separated RGB triplets: tailwind reads them as rgb(var(--bx-x) / alpha).
 const DARK_TOKENS = {
-  '--bx-bg': '#0c0a09',
-  '--bx-surface': '#1c1917',
-  '--bx-border': '#342f2b',
-  '--bx-text': '#f5f5f4',
-  '--bx-muted': '#a8a29e',
-  '--bx-accent': '#f97316',
+  '--bx-bg': '12 10 9',
+  '--bx-surface': '28 25 23',
+  '--bx-border': '52 47 43',
+  '--bx-text': '245 245 244',
+  '--bx-muted': '168 162 158',
+  '--bx-accent': '249 115 22',
 } as React.CSSProperties;
 
 export default function StocksListPage() {

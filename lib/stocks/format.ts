@@ -29,3 +29,14 @@ export function gapText(s: Stock): string {
 export function isStocksData(v: unknown): v is StocksData {
   return typeof v === 'object' && v !== null && Array.isArray((v as { stocks?: unknown }).stocks);
 }
+
+export function logoSources(s: Stock): string[] {
+  const t = tick(s).toUpperCase().replace(/[^A-Z0-9.]/g, '');
+  const list: string[] = [];
+  if (s.iconUrl) list.push(s.iconUrl);
+  if (t) {
+    list.push('https://assets.parqet.com/logos/symbol/' + t + '?format=png');
+    list.push('https://financialmodelingprep.com/image-stock/' + t + '.png');
+  }
+  return list;
+}

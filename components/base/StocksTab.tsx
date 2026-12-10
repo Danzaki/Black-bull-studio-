@@ -17,6 +17,7 @@ import { ageText, fmtPrice, fmtUsd, navState, type Stock, type StocksData } from
 import { stockContext } from '@/lib/baseAiContext';
 import { useAIPageContext } from '@/lib/ai/contextStore';
 import AiButton, { AiRow } from '@/components/base/AiButton';
+import Logo from '@/components/stocks/StockLogo';
 
 const SolanaTradingChart = dynamic(() => import('@/components/terminal/SolanaTradingChart'), {
   ssr: false,
@@ -80,34 +81,6 @@ function logoSources(s: Stock): string[] {
     list.push('https://financialmodelingprep.com/image-stock/' + t + '.png');
   }
   return list;
-}
-
-function Logo({ s, size }: { s: Stock; size: number }) {
-  const srcs = logoSources(s);
-  const [i, setI] = useState(0);
-  if (i < srcs.length) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        key={srcs[i]}
-        src={srcs[i]}
-        alt=""
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => setI((n) => n + 1)}
-        className="shrink-0 rounded-full bg-bx-surface object-contain"
-        style={{ width: size, height: size }}
-      />
-    );
-  }
-  return (
-    <div
-      className="flex shrink-0 items-center justify-center rounded-full font-display font-bold text-white"
-      style={{ width: size, height: size, fontSize: size * 0.42, background: 'hsl(' + hue(s.symbol) + ' 55% 42%)' }}
-    >
-      {tick(s).slice(0, 1).toUpperCase()}
-    </div>
-  );
 }
 
 function Spark({ trend, up }: { trend: number[] | null; up: boolean }) {
