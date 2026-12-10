@@ -3,15 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import {
-  Home,
-  User,
-  Bell,
-  Bookmark,
-  Search,
-  Settings,
-  LogOut,
-} from 'lucide-react';
+import { Home, User, Bell, Bookmark, Search, Settings, LogOut, TrendingUp } from 'lucide-react';
 import { getSupabaseClient } from '@/lib/supabaseClient';
 import type { Profile } from '@/types/community';
 import BlackBullLogo from '@/components/icons/BlackBullLogo';

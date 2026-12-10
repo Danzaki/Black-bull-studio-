@@ -10,7 +10,7 @@ import BlackBullLogo from '@/components/icons/BlackBullLogo';
 import OfflineSync from '@/components/OfflineSync';
 import TrendingList from '@/components/explore/TrendingList';
 import AIHeaderButton from '@/components/ai/AIHeaderButton';
-import { Home, Bell, MessageSquare, Compass, Plus, Activity, Sparkles, Search } from 'lucide-react';
+import { Home, Bell, MessageSquare, Compass, Plus, Activity, Sparkles, Search, TrendingUp } from 'lucide-react';
 
 const NAV = [
   { label: 'Home', href: '/community', icon: Home },
