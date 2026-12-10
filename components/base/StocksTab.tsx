@@ -351,12 +351,12 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
           const { live, rest } = splitLive(list);
           if (rest.length === 0) return null;
           return (
-            <details open={live.length === 0} className="mt-4 rounded-2xl border border-bx-border">
+            <details open className="mt-4 rounded-2xl border border-bx-border">
               <summary className="cursor-pointer list-none px-4 py-3 text-[13px] font-semibold text-bx-muted">
                 Not live or thin liquidity ({rest.length})
               </summary>
               <div className="divide-y divide-bx-border/60 px-4">
-                {rest.slice(0, 60).map((x) => (
+                {rest.map((x) => (
                   <button key={x.address} onClick={() => { setSel(x.address); setAck(false); setConfirm(false); }} className="flex w-full items-center gap-3 py-2.5 text-left active:bg-white/5">
                     <Logo s={x} size={32} />
                     <span className="min-w-0 flex-1">
@@ -366,7 +366,7 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
                     <span className="shrink-0 text-right text-[11px] text-bx-muted">{whyHidden(x)}</span>
                   </button>
                 ))}
-                {rest.length > 60 && <p className="py-3 text-[11px] text-bx-muted">Showing 60 of {rest.length}. Use search to find the others.</p>}
+                
               </div>
             </details>
           );
@@ -527,7 +527,14 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
               )}
             </>
           ) : (
-            <p className="py-2 text-center text-[13px] text-bx-muted">Trading is not available now: {cur.paused ? 'the token is paused.' : 'there is no DEX price.'}</p>
+            <div className="space-y-2">
+                    <button type="button" disabled className="flex h-12 w-full items-center justify-center rounded-full bg-bx-surface text-[15px] font-bold text-bx-muted opacity-60">
+                      Trade {tick(cur)}
+                    </button>
+                    <p className="text-center text-[12px] text-bx-muted">
+                      {cur.paused ? 'Trading is paused for this token.' : 'Trade is not available yet: no DEX price for this stock.'}
+                    </p>
+                  </div>
           )}
         </div>
       </div>
