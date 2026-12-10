@@ -1,3 +1,6 @@
+import type { Post } from '@/types/community';
+import type { FeedItem } from './types';
+
 // Tuning knobs for the "For You" feed. Change the numbers here, nothing else.
 export const RANK = {
   poolHours: 48,
@@ -12,54 +15,100 @@ export const RANK = {
   pinMinutes: 60,
   freshHours: 2,
   freshBoost: 3,
+} as const;
+
+export type Relations = {
+  following: Set<string>;
+  mutuals: Set<string>;
+  me?: string | null;
 };
 
-export type Relations = { following: Set<string>; mutuals: Set<string>; me?: string | null };
+type Scored = { item: FeedItem; score: number; author: string };
 
-type Scored = { it: any; score: number; author: string };
+const HOUR_MS = 3_600_000;
+const PIN_BOOST = 1000;
 
-export function rankItems(items: any[], counts: Record<string, number>, rel: Relations, now: number = Date.now()): any[] {
-  const scored: Scored[] = [];
-  for (const it of items) {
-    if (!it || !it.post) continue;
-    const base = it.kind === 'quote' && it.quotedPost ? it.quotedPost : it.post;
-    const t = new Date(it.sortKey).getTime();
-    const ageH = Number.isFinite(t) ? Math.max(0, (now - t) / 3_600_000) : 999;
-    const recency = Math.pow(0.5, ageH / RANK.halfLifeHours);
-    const fresh = ageH < RANK.freshHours ? 1 + (RANK.freshBoost - 1) * (1 - ageH / RANK.freshHours) : 1;
-    const eng =
-      RANK.replyWeight * (Number(base.comments_count) || 0) +
-      RANK.repostWeight * (counts[base.id] ?? 0) +
-      RANK.likeWeight * (Number(base.likes_count) || 0);
-    const author: string = String(it.post.user_id ?? '');
-    const reposter: string = it.kind === 'repost' && it.repostedBy ? String(it.repostedBy.id ?? '') : '';
-    let relMult = 1;
-    for (const id of [author, reposter]) {
-      if (!id) continue;
-      if (rel.mutuals.has(id)) relMult = Math.max(relMult, RANK.mutualBoost);
-      else if (rel.following.has(id)) relMult = Math.max(relMult, RANK.followBoost);
-    }
-    const verified = it.post.profiles?.verified ? RANK.verifiedBoost : 1;
-    const mine = !!rel.me && (author === rel.me || reposter === rel.me);
-    const pinned = ageH * 60 <= RANK.pinMinutes && (mine || rel.following.has(author) || rel.mutuals.has(author));
-    scored.push({ it, score: recency * fresh * (1 + Math.log(1 + eng)) * relMult * verified * (pinned ? 1000 : 1), author });
+function engagementSource(item: FeedItem): Post {
+  return item.kind === 'quote' ? item.quotedPost : item.post;
+}
+
+function reposterId(item: FeedItem): string {
+  return item.kind === 'repost' ? (item.repostedBy?.id ?? '') : '';
+}
+
+function relationMultiplier(ids: string[], rel: Relations): number {
+  let mult = 1;
+  for (const id of ids) {
+    if (!id) continue;
+    if (rel.mutuals.has(id)) mult = Math.max(mult, RANK.mutualBoost);
+    else if (rel.following.has(id)) mult = Math.max(mult, RANK.followBoost);
   }
+  return mult;
+}
 
-  const out: any[] = [];
+function scoreItem(
+  item: FeedItem,
+  counts: Record<string, number>,
+  rel: Relations,
+  now: number,
+): Scored {
+  const base = engagementSource(item);
+  const author = String(item.post.user_id ?? '');
+  const reposter = reposterId(item);
+
+  const t = new Date(item.sortKey).getTime();
+  const ageH = Number.isFinite(t) ? Math.max(0, (now - t) / HOUR_MS) : 999;
+  const recency = Math.pow(0.5, ageH / RANK.halfLifeHours);
+  const fresh =
+    ageH < RANK.freshHours
+      ? 1 + (RANK.freshBoost - 1) * (1 - ageH / RANK.freshHours)
+      : 1;
+
+  const engagement =
+    RANK.replyWeight * (Number(base.comments_count) || 0) +
+    RANK.repostWeight * (counts[base.id] ?? 0) +
+    RANK.likeWeight * (Number(base.likes_count) || 0);
+
+  const verified = item.post.profiles?.verified ? RANK.verifiedBoost : 1;
+  const mine = !!rel.me && (author === rel.me || reposter === rel.me);
+  const trusted = mine || rel.following.has(author) || rel.mutuals.has(author);
+  const pinned = ageH * 60 <= RANK.pinMinutes && trusted;
+
+  const score =
+    recency *
+    fresh *
+    (1 + Math.log(1 + engagement)) *
+    relationMultiplier([author, reposter], rel) *
+    verified *
+    (pinned ? PIN_BOOST : 1);
+
+  return { item, score, author };
+}
+
+/** Ranks items, then re-orders greedily so one author cannot flood the feed. */
+export function rankItems(
+  items: FeedItem[],
+  counts: Record<string, number>,
+  rel: Relations,
+  now: number = Date.now(),
+): FeedItem[] {
+  const pool = items.map((it) => scoreItem(it, counts, rel, now));
+  const out: FeedItem[] = [];
   const seen = new Map<string, number>();
-  while (scored.length > 0) {
-    let bi = 0;
-    let bs = -1;
-    for (let i = 0; i < scored.length; i++) {
-      const s = scored[i].score * Math.pow(RANK.diversityDecay, seen.get(scored[i].author) ?? 0);
-      if (s > bs) {
-        bs = s;
-        bi = i;
+
+  while (pool.length > 0) {
+    let bestIdx = 0;
+    let bestScore = -1;
+    pool.forEach((c, i) => {
+      const s = c.score * Math.pow(RANK.diversityDecay, seen.get(c.author) ?? 0);
+      if (s > bestScore) {
+        bestScore = s;
+        bestIdx = i;
       }
-    }
-    const [x] = scored.splice(bi, 1);
-    seen.set(x.author, (seen.get(x.author) ?? 0) + 1);
-    out.push(x.it);
+    });
+    const [picked] = pool.splice(bestIdx, 1);
+    seen.set(picked.author, (seen.get(picked.author) ?? 0) + 1);
+    out.push(picked.item);
   }
   return out;
 }

@@ -176,7 +176,6 @@ export default function CommunityPage() {
   const hiddenUsers = useMemo(
     () => {
       const s = new Set([...localHidden, ...hiddenFromQuery, ...extraHidden]);
-      if (currentUserId && hiddenFromQuery.length === 0 && false) s.clear();
       return s;
     },
     [localHidden, hiddenFromQuery, extraHidden, currentUserId],
