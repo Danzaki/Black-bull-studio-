@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useState, useCallback, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowLeft, Search as SearchIcon } from 'lucide-react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Search as SearchIcon, X } from 'lucide-react';
 import { getSupabaseClient } from '@/lib/supabaseClient';
 import { UserListItem, type ListedUser } from '@/components/community/UserListItem';
 import { PostCard } from '@/components/community/PostCard';
@@ -12,210 +11,285 @@ import { useQuotedMap } from '@/lib/useQuotedMap';
 import type { Post } from '@/types/community';
 import EmptyState from '@/components/ui/EmptyState';
 import { PostListSkeleton } from '@/components/ui/Skeletons';
+import ExploreContent from '@/components/search/ExploreContent';
+import RecentSearches from '@/components/search/RecentSearches';
+import {
+  addRecentQuery,
+  addRecentUser,
+  clearRecent,
+  loadRecentQueries,
+  loadRecentUsers,
+  removeRecentQuery,
+  type RecentUser,
+} from '@/lib/search/recent';
 
-let searchSeq = 0;
+type Tab = 'people' | 'posts';
+
+function safeTerm(q: string): string {
+  return q.replace(/[,()%*\\]/g, '').trim();
+}
+
+function toRecentUser(u: ListedUser): RecentUser {
+  return {
+    id: u.id,
+    username: u.username ?? '',
+    display_name: u.display_name ?? '',
+    avatar_url: u.avatar_url ?? null,
+    verified: !!u.verified,
+  };
+}
 
 function SearchPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get('q') || '';
+  const supabase = useMemo(() => getSupabaseClient(), []);
 
-  const supabase = getSupabaseClient();
-  const [query, setQuery] = useState(initialQuery);
-  const [activeTab, setActiveTab] = useState<'people' | 'posts'>(searchParams.get('tab') === 'posts' ? 'posts' : 'people');
+  const [input, setInput] = useState(searchParams.get('q') ?? '');
+  const [term, setTerm] = useState((searchParams.get('q') ?? '').trim());
+  const [focused, setFocused] = useState(false);
+  const [tab, setTab] = useState<Tab>(searchParams.get('tab') === 'posts' ? 'posts' : 'people');
+  const [reloadKey, setReloadKey] = useState(0);
+
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-
   const [users, setUsers] = useState<ListedUser[]>([]);
   const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
-  const [usersLoading, setUsersLoading] = useState(false);
-
   const [posts, setPosts] = useState<Post[]>([]);
-  const quotedMap = useQuotedMap(supabase, posts);
-  const [postsLoading, setPostsLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const runSearch = useCallback(async (q: string) => {
-    const my = ++searchSeq;
-    if (!q.trim()) {
+  const [recentQueries, setRecentQueries] = useState<string[]>([]);
+  const [recentUsers, setRecentUsers] = useState<RecentUser[]>([]);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const requestId = useRef(0);
+  const quotedMap = useQuotedMap(supabase, posts);
+
+  useEffect(() => {
+    setRecentQueries(loadRecentQueries());
+    setRecentUsers(loadRecentUsers());
+  }, []);
+
+  // Wait for the user to stop typing before querying.
+  useEffect(() => {
+    const t = setTimeout(() => setTerm(input.trim()), 250);
+    return () => clearTimeout(t);
+  }, [input]);
+
+  useEffect(() => {
+    const mine = ++requestId.current;
+    if (!term) {
       setUsers([]);
       setPosts([]);
+      setLoading(false);
       return;
     }
 
-    const { data: { user } } = await supabase.auth.getUser();
-    const userId = user?.id ?? null;
-    setCurrentUserId(userId);
-    const hidden = new Set(await getHiddenIds(supabase, userId));
+    setLoading(true);
+    const q = safeTerm(term);
 
-    setUsersLoading(true);
-    const { data: userResults } = await supabase
-      .from('profiles')
-      .select('id, username, display_name, avatar_url, bio, verified')
-      .or(`username.ilike.%${q.trim().replace(/[,()]/g, '')}%,display_name.ilike.%${q.trim().replace(/[,()]/g, '')}%`)
-      .limit(20);
+    (async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const me = user?.id ?? null;
+      const hidden = new Set(await getHiddenIds(supabase, me));
 
-    const foundUsers = (userResults ?? []).filter((u: { id: string }) => !hidden.has(u.id));
-    if (my !== searchSeq) return;
-    setUsers(foundUsers);
-
-    if (userId && foundUsers.length > 0) {
-      const { data: followRows } = await supabase
-        .from('follows')
-        .select('following_id')
-        .eq('follower_id', userId)
-        .in('following_id', foundUsers.map((u: { id: string }) => u.id));
-      setFollowingIds(new Set((followRows ?? []).map((r: { following_id: string }) => r.following_id)));
-    }
-    setUsersLoading(false);
-
-    setPostsLoading(true);
-    const { data: postResults } = await supabase
-      .from('posts')
-      .select('*, profiles(*)')
-      .ilike('content', '%' + q.trim().replace(/[\\%_]/g, (c) => '\\' + c) + '%')
-      .order('created_at', { ascending: false })
-      .limit(30);
-
-    const rawPosts = (postResults ?? []).filter((p: Record<string, any>) => !hidden.has(p.user_id));
-    const postIds = rawPosts.map((p: Record<string, any>) => p.id);
-
-    let likesByPost: Record<string, number> = {};
-    let likedByMe: Set<string> = new Set();
-    let commentsByPost: Record<string, number> = {};
-
-    if (postIds.length > 0) {
-      const [likesRes, commentsRes] = await Promise.all([
-        supabase.from('likes').select('post_id, user_id').in('post_id', postIds),
-        supabase.from('comments').select('post_id').in('post_id', postIds),
+      const [peopleRes, postsRes] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, username, display_name, avatar_url, bio, verified')
+          .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
+          .limit(20),
+        supabase
+          .from('posts')
+          .select('*, profiles(*)')
+          .ilike('content', `%${q}%`)
+          .or('hidden.is.null,hidden.eq.false')
+          .order('created_at', { ascending: false })
+          .limit(30),
       ]);
-      for (const row of likesRes.data ?? []) {
-        likesByPost[row.post_id] = (likesByPost[row.post_id] ?? 0) + 1;
-        if (userId && row.user_id === userId) likedByMe.add(row.post_id);
+
+      if (mine !== requestId.current) return;
+
+      const foundUsers = ((peopleRes.data ?? []) as ListedUser[]).filter((u) => !hidden.has(u.id));
+      const foundPosts = ((postsRes.data ?? []) as unknown as Post[]).filter(
+        (p) => !hidden.has(p.user_id),
+      );
+
+      let following = new Set<string>();
+      if (me && foundUsers.length > 0) {
+        const { data: rows } = await supabase
+          .from('follows')
+          .select('following_id')
+          .eq('follower_id', me)
+          .in('following_id', foundUsers.map((u) => u.id));
+        following = new Set(((rows ?? []) as { following_id: string }[]).map((r) => r.following_id));
       }
-      for (const row of (commentsRes.data ?? []) as { post_id: string }[]) {
-        commentsByPost[row.post_id] = (commentsByPost[row.post_id] ?? 0) + 1;
-      }
-    }
 
-    const formattedPosts: Post[] = rawPosts.map((p: Record<string, any>) => ({
-      id: p.id,
-      content: p.content,
-      created_at: p.created_at,
-      user_id: p.user_id,
-      views_count: p.views_count ?? 0,
-      image_url: p.image_url ?? null,
-        image_urls: p.image_urls ?? [],
-        token_mint: p.token_mint ?? null,
-      profiles: p.profiles ?? null,
-      likes_count: likesByPost[p.id] ?? 0,
-      comments_count: commentsByPost[p.id] ?? 0,
-      user_has_liked: likedByMe.has(p.id),
-    }));
-    if (my !== searchSeq) return;
-    setPosts(formattedPosts);
-    setPostsLoading(false);
-  }, [supabase]);
+      if (mine !== requestId.current) return;
+      setCurrentUserId(me);
+      setUsers(foundUsers);
+      setPosts(foundPosts);
+      setFollowingIds(following);
+      setLoading(false);
+    })();
+  }, [term, reloadKey, supabase]);
 
-  useEffect(() => {
-    void runSearch(initialQuery);
-  }, [initialQuery, runSearch]);
-
-  useEffect(() => {
-    const t = setTimeout(() => { void runSearch(query); }, 300);
-    return () => clearTimeout(t);
-  }, [query, runSearch]);
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    router.push(`/search?q=${encodeURIComponent(query)}`);
-    void runSearch(query);
+  function commit(raw: string) {
+    const t = raw.trim();
+    if (!t) return;
+    addRecentQuery(t);
+    setRecentQueries(loadRecentQueries());
+    setInput(t);
+    setTerm(t);
+    setFocused(false);
+    inputRef.current?.blur();
   }
 
+  function cancel() {
+    setInput('');
+    setTerm('');
+    setFocused(false);
+    inputRef.current?.blur();
+  }
+
+  function openUser(u: RecentUser) {
+    addRecentUser(u);
+    setRecentUsers(loadRecentUsers());
+    router.push(`/users/${u.username}`);
+  }
+
+  const hasResults = term.length > 0;
+  const showRecent = !hasResults && focused;
+  const showExplore = !hasResults && !focused;
+
   return (
-    <main className="min-h-screen w-full max-w-full bg-bbl-bg text-bbl-text overflow-x-clip">
-      <div className="mx-auto max-w-2xl border-x border-bbl-border min-h-screen">
-        <div className="bb-search-sticky sticky top-12 z-20 bg-bbl-bg">
-        <div className="flex items-center gap-2 px-3 py-2 border-b border-bbl-border">
-          <Link href="/community" className="rounded-full p-1.5 hover:bg-bbl-text/5 shrink-0">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <form onSubmit={handleSubmit} className="relative flex-1">
-            <SearchIcon className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-bbl-muted" />
+    <main className="min-h-screen bg-bbl-bg">
+      <header className="sticky top-0 z-10 flex items-center gap-3 bg-bbl-bg px-4 py-3">
+        <form
+          className="flex-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            commit(input);
+          }}
+        >
+          <div className="flex items-center gap-2 rounded-full bg-bbl-text/[0.06] px-4 py-2.5">
+            <SearchIcon className="h-4 w-4 text-bbl-muted" />
             <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search people, posts..."
-              className="w-full rounded-full border border-bbl-border bg-bbl-text/[0.06] py-1.5 pl-9 pr-3 text-base text-bbl-text outline-none placeholder:text-bbl-muted focus:border-bbl-accent/50 focus:bg-bbl-bg transition"
-              autoFocus
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onFocus={() => setFocused(true)}
+              placeholder="Search"
+              enterKeyHint="search"
+              className="w-full bg-transparent text-[15px] text-bbl-text outline-none placeholder:text-bbl-muted"
             />
-          </form>
-        </div>
-
-        <div className="flex border-b border-bbl-border">
-          <button
-            onClick={() => setActiveTab('people')}
-            className={`flex-1 py-2 text-center text-[13px] font-bold border-b-2 transition active:bg-bbl-text/[0.05] ${
-              activeTab === 'people' ? 'border-bbl-accent text-bbl-text' : 'border-transparent text-bbl-muted hover:text-bbl-text'
-            }`}
-          >
-            People
-          </button>
-          <button
-            onClick={() => setActiveTab('posts')}
-            className={`flex-1 py-2 text-center text-[13px] font-bold border-b-2 transition active:bg-bbl-text/[0.05] ${
-              activeTab === 'posts' ? 'border-bbl-accent text-bbl-text' : 'border-transparent text-bbl-muted hover:text-bbl-text'
-            }`}
-          >
-            Posts
-          </button>
-        </div>
-        </div>
-
-        {!query.trim() ? (
-          <div className="p-8 text-center text-bbl-muted text-sm">
-            Search for people or posts above.
+            {input && (
+              <button
+                type="button"
+                aria-label="Clear text"
+                onClick={() => {
+                  setInput('');
+                  inputRef.current?.focus();
+                }}
+              >
+                <X className="h-4 w-4 text-bbl-muted" />
+              </button>
+            )}
           </div>
-        ) : activeTab === 'people' ? (
-          usersLoading ? (
+        </form>
+        {(focused || input) && (
+          <button type="button" onClick={cancel} className="text-[15px] font-semibold text-bbl-text">
+            Cancel
+          </button>
+        )}
+      </header>
+
+      {showExplore && (
+        <ExploreContent onMoreNews={() => inputRef.current?.focus()} />
+      )}
+
+      {showRecent && (
+        <RecentSearches
+          users={recentUsers}
+          queries={recentQueries}
+          onOpenUser={openUser}
+          onPickQuery={commit}
+          onRemoveQuery={(q) => {
+            removeRecentQuery(q);
+            setRecentQueries(loadRecentQueries());
+          }}
+          onClearAll={() => {
+            clearRecent();
+            setRecentQueries([]);
+            setRecentUsers([]);
+          }}
+        />
+      )}
+
+      {hasResults && (
+        <>
+          <div className="flex border-b border-bbl-border">
+            {(['people', 'posts'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={`flex-1 border-b-2 py-2 text-center text-[13px] font-bold transition ${
+                  tab === t
+                    ? 'border-bbl-accent text-bbl-text'
+                    : 'border-transparent text-bbl-muted hover:text-bbl-text'
+                }`}
+              >
+                {t === 'people' ? 'People' : 'Posts'}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'people' ? (
+            loading ? (
+              <PostListSkeleton count={3} />
+            ) : users.length === 0 ? (
+              <div className="p-8 text-center text-sm text-bbl-muted">
+                No people found for &quot;{term}&quot;.
+              </div>
+            ) : (
+              <div>
+                {users.map((u) => (
+                  <div key={u.id} onClickCapture={() => addRecentUser(toRecentUser(u))}>
+                    <UserListItem
+                      user={u}
+                      supabase={supabase}
+                      currentUserId={currentUserId}
+                      initialIsFollowing={followingIds.has(u.id)}
+                    />
+                  </div>
+                ))}
+              </div>
+            )
+          ) : loading ? (
             <PostListSkeleton count={3} />
-          ) : users.length === 0 ? (
-            <div className="p-8 text-center text-bbl-muted text-sm">No people found for &quot;{query}&quot;.</div>
+          ) : posts.length === 0 ? (
+            <EmptyState
+              icon={<SearchIcon className="h-7 w-7" />}
+              title="No results"
+              description={`Nothing found for "${term}". Try a different keyword.`}
+            />
           ) : (
-            <div>
-              {users.map((u) => (
-                <UserListItem
-                  key={u.id}
-                  user={u}
+            <div className="divide-y divide-bbl-border">
+              {posts.map((post) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
                   supabase={supabase}
                   currentUserId={currentUserId}
-                  initialIsFollowing={followingIds.has(u.id)}
+                  fetchPosts={() => setReloadKey((n) => n + 1)}
+                  quotedPost={quotedMap[post.id] ?? null}
                 />
               ))}
             </div>
-          )
-        ) : postsLoading ? (
-          <PostListSkeleton count={3} />
-        ) : posts.length === 0 ? (
-          <EmptyState
-            icon={<SearchIcon className="h-7 w-7" />}
-            title="No results"
-            description={`Nothing found for "${query}". Try a different keyword.`}
-          />
-        ) : (
-          <div className="divide-y divide-bbl-border">
-            {posts.map((post) => (
-              <PostCard
-                key={post.id}
-                post={post}
-                supabase={supabase}
-                currentUserId={currentUserId}
-                fetchPosts={() => runSearch(query)}
-                quotedPost={quotedMap[post.id] ?? null}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+          )}
+        </>
+      )}
     </main>
   );
 }
