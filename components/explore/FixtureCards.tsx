@@ -17,7 +17,7 @@ interface Fixture {
   away: Team;
 }
 
-type Props = { title: string; limit?: number };
+type Props = { title?: string; limit?: number };
 
 const timeFmt = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 const dateFmt = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -51,7 +51,7 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export default function FixtureCards({ title, limit = 10 }: Props) {
+export default function FixtureCards({ title = "Sports", limit = 10 }: Props) {
   const [matches, setMatches] = useState<Fixture[] | null>(null);
 
   useEffect(() => {
