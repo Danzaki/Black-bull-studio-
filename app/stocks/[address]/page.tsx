@@ -177,7 +177,7 @@ export default function StockPage() {
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <Logo s={stock} size={36} />
+          <Logo key={stock.address} s={stock} size={36} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-[16px] font-bold leading-5">
               {tick(stock)}
