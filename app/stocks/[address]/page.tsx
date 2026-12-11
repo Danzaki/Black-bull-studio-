@@ -1,6 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useAIPageContext } from '@/lib/ai/contextStore';
+import { stockContext } from '@/lib/baseAiContext';
+import AiButton, { AiRow } from '@/components/base/AiButton';
+import type { StockDetails } from '@/lib/stocks/details';
 import { useParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { ArrowLeft, Bell, ShieldCheck, Star } from 'lucide-react';
@@ -45,6 +49,7 @@ export default function StockPage() {
   const address = String(params?.address ?? '').toLowerCase();
 
   const [stock, setStock] = useState<Stock | null>(null);
+  const [companyDetails, setCompanyDetails] = useState<StockDetails | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [tab, setTab] = useState<TabId>('overview');
   const [ack, setAck] = useState(false);
@@ -52,8 +57,39 @@ export default function StockPage() {
   const [alertOpen, setAlertOpen] = useState(false);
   const [tradeOpen, setTradeOpen] = useState(false);
 
+  useAIPageContext(stock ? [
+    stockContext({
+      symbol: stock.symbol,
+      name: stock.name,
+      navPrice: stock.navPrice,
+      navAgeMin: stock.navAgeMin,
+      dexPrice: stock.dexPrice,
+      premiumPct: stock.premiumPct,
+      liquidity: stock.liquidity,
+      volume24h: stock.volume24h,
+      multiplier: stock.multiplier,
+      supply: stock.totalSupply,
+      paused: stock.paused,
+      market: '',
+    }),
+    companyDetails ? [
+      'Company details:',
+      'Industry: ' + (companyDetails.industry ?? 'n/a'),
+      'Market cap (USD millions): ' + (companyDetails.marketCapUSDm ?? 'n/a'),
+      '52-week low: ' + (companyDetails.week52Low ?? 'n/a'),
+      '52-week high: ' + (companyDetails.week52High ?? 'n/a'),
+      'P/E ratio: ' + (companyDetails.peRatio ?? 'n/a'),
+      'EPS (TTM): ' + (companyDetails.epsTTM ?? 'n/a'),
+      'Beta: ' + (companyDetails.beta ?? 'n/a'),
+      'Dividend yield: ' + (companyDetails.dividendYield ?? 'n/a'),
+      'IPO/listed: ' + (companyDetails.ipo ?? 'n/a'),
+      'Exchange: ' + (companyDetails.exchange ?? 'n/a'),
+    ].join('\n') : 'Company details: not available yet.',
+  ].join('\n\n') : null);
+
   useEffect(() => {
     let alive = true;
+    setCompanyDetails(null);
     const hit = getCachedStocks()?.stocks.find((x) => x.address.toLowerCase() === address) ?? null;
     if (hit) {
       setStock(hit);
@@ -236,7 +272,7 @@ export default function StockPage() {
                 </ul>
               )}
 
-              <StockAbout symbol={tick(stock)} />
+              <StockAbout symbol={tick(stock)} onDetails={setCompanyDetails} />
 
               <dl className="grid grid-cols-2 gap-x-6">
                 <div className="border-b border-[var(--bb-border)] py-3">
@@ -248,6 +284,10 @@ export default function StockPage() {
                   <dd className="mt-1 text-[16px] font-semibold tabular-nums">{supply}</dd>
                 </div>
               </dl>
+
+              <AiRow className="mt-4">
+                <AiButton label="Explain with AI" />
+              </AiRow>
             </div>
           )}
 

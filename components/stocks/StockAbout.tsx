@@ -21,12 +21,20 @@ function isDetailsResponse(v: unknown): v is { details: StockDetails | null } {
   return typeof v === 'object' && v !== null && 'details' in v;
 }
 
-export default function StockAbout({ symbol }: { symbol: string }) {
+export default function StockAbout({
+  symbol,
+  onDetails,
+}: {
+  symbol: string;
+  onDetails?: (details: StockDetails | null) => void;
+}) {
   const [details, setDetails] = useState<StockDetails | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
 
   useEffect(() => {
     let alive = true;
+    setDetails(null);
+    onDetails?.(null);
     (async () => {
       try {
         const res = await authedFetch(`/api/stock-details?symbol=${encodeURIComponent(symbol)}`, {
@@ -36,15 +44,20 @@ export default function StockAbout({ symbol }: { symbol: string }) {
         if (!alive) return;
         const d = res.ok && isDetailsResponse(json) ? json.details : null;
         setDetails(d);
+        onDetails?.(d);
         setState(d ? 'ready' : 'unavailable');
       } catch {
-        if (alive) setState('unavailable');
+        if (alive) {
+          setDetails(null);
+          onDetails?.(null);
+          setState('unavailable');
+        }
       }
     })();
     return () => {
       alive = false;
     };
-  }, [symbol]);
+  }, [symbol, onDetails]);
 
   if (state === 'loading') {
     return <p className="mt-6 text-[13px] text-[var(--bb-text-muted)]">Loading company details...</p>;
