@@ -177,6 +177,160 @@ function PriceChart({ s }: { s: Stock }) {
   );
 }
 
+type DTab = 'overview' | 'positions' | 'history' | 'risks';
+const DTABS: [DTab, string][] = [['overview', 'Overview'], ['positions', 'Positions'], ['history', 'Historical'], ['risks', 'Risks']];
+
+const RISK_LIST = [
+  'Only for people in eligible countries outside the U.S. Check the rules where you live.',
+  'The issuer can block addresses, for example sanctioned ones. A blocked transfer fails.',
+  'The issuer can pause some functions of the token.',
+  'The reference price follows US market hours. The DEX price moves day and night, so gaps at night and on weekends are normal.',
+  'During a dividend or a split, the reference price freezes for a while.',
+  "Our usual scanner cannot read these tokens because they have no normal contract code. We check them against Coinbase's official list instead.",
+];
+
+function PositionsTab({ s }: { s: Stock }) {
+  const [state, setState] = useState<'loading' | 'out' | 'error' | 'ok'>('loading');
+  const [hold, setHold] = useState<{ balance: number; valueUsd: number | null } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const w = await authedFetch('/api/evm-wallet', { cache: 'no-store' });
+        if (!w.ok) { if (alive) setState(w.status === 401 ? 'out' : 'error'); return; }
+        const addr = (await w.json()).address;
+        const r = await fetch('/api/base-stock-holdings?address=' + addr, { cache: 'no-store' });
+        if (!r.ok) { if (alive) setState('error'); return; }
+        const j = await r.json();
+        const h = (j.holdings ?? []).find((x: any) => String(x.address).toLowerCase() === s.address);
+        if (alive) { setHold(h ? { balance: Number(h.balance), valueUsd: h.valueUsd ?? null } : null); setState('ok'); }
+      } catch {
+        if (alive) setState('error');
+      }
+    })();
+    return () => { alive = false; };
+  }, [s.address]);
+
+  if (state === 'loading') return <div className="mt-4 h-20 animate-pulse rounded-2xl bg-bx-surface" />;
+  if (state === 'out') return <p className="mt-4 rounded-xl bg-bx-surface p-3 text-[13px] text-bx-muted">Sign in to see what you hold.</p>;
+  if (state === 'error') return <p className="mt-4 rounded-xl bg-bx-surface p-3 text-[13px] text-bx-muted">Could not read your balance right now.</p>;
+  if (!hold) return <p className="mt-4 rounded-xl bg-bx-surface p-3 text-[13px] text-bx-muted">You do not hold {tick(s)} in your Black Bull wallet.</p>;
+  return (
+    <div className="mt-4 grid grid-cols-2 gap-x-6">
+      <div className="border-b border-bx-border py-2.5"><p className="text-[12px] text-bx-muted">Tokens</p><p className="font-display text-[18px] font-semibold tabular-nums">{hold.balance.toLocaleString(undefined, { maximumFractionDigits: 6 })}</p></div>
+      <div className="border-b border-bx-border py-2.5"><p className="text-[12px] text-bx-muted">Value</p><p className="font-display text-[18px] font-semibold tabular-nums">{hold.valueUsd === null ? '--' : fmtPrice(hold.valueUsd)}</p></div>
+      <p className="col-span-2 mt-2 text-[11px] text-bx-muted">Profit and loss is not shown yet because we do not store your buy price.</p>
+    </div>
+  );
+}
+
+function HistoryTab({ s }: { s: Stock }) {
+  const { candles, loading } = useChainOHLCV('base', s.pool, '1d');
+  if (!s.pool) return <p className="mt-4 rounded-xl bg-bx-surface p-3 text-[13px] text-bx-muted">No DEX pool for this stock, so there is no history.</p>;
+  if (loading && candles.length === 0) return <div className="mt-4 h-40 animate-pulse rounded-2xl bg-bx-surface" />;
+  if (candles.length === 0) return <p className="mt-4 rounded-xl bg-bx-surface p-3 text-[13px] text-bx-muted">No history yet.</p>;
+  const rows = candles.slice(-30).slice().reverse();
+  return (
+    <div className="mt-4 overflow-x-auto">
+      <table className="w-full min-w-[420px] text-right text-[12px] tabular-nums">
+        <thead className="text-bx-muted">
+          <tr className="border-b border-bx-border"><th className="py-2 text-left font-semibold">Date</th><th className="font-semibold">Open</th><th className="font-semibold">High</th><th className="font-semibold">Low</th><th className="font-semibold">Close</th><th className="font-semibold">Vol</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((c) => (
+            <tr key={String(c.time)} className="border-b border-bx-border/60">
+              <td className="py-2 text-left text-bx-muted">{new Date((c.time as number) * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td>
+              <td>{fmtPrice(c.open)}</td><td>{fmtPrice(c.high)}</td><td>{fmtPrice(c.low)}</td>
+              <td className={c.close >= c.open ? 'text-emerald-300' : 'text-rose-300'}>{fmtPrice(c.close)}</td>
+              <td className="text-bx-muted">{fmtUsd(c.volume)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-[11px] text-bx-muted">DEX daily candles (UTC). Not the stock exchange price.</p>
+    </div>
+  );
+}
+
+function StockTabs({ s, copied, onCopy, onCheck }: { s: Stock; copied: boolean; onCopy: () => void; onCheck: () => void }) {
+  const [tab, setTab] = useState<DTab>('overview');
+  const stats: [string, string][] = [
+    ['Sector', SECTOR_LABEL[sectorOf(tick(s))]],
+    ['Liquidity', fmtUsd(s.liquidity)],
+    ['24h volume', fmtUsd(s.volume24h)],
+    ['Reference (NAV)', fmtPrice(s.navPrice)],
+    ['vs NAV', gapText(s)],
+    ['NAV updated', ageText(s.navAgeMin)],
+    ['Supply', s.totalSupply === null ? '--' : s.totalSupply.toLocaleString(undefined, { maximumFractionDigits: 0 })],
+    ['Multiplier', s.multiplier === null ? '--' : s.multiplier.toFixed(4)],
+  ];
+  return (
+    <>
+      <div className="no-scrollbar -mx-4 mt-4 flex gap-6 overflow-x-auto border-b border-bx-border px-4">
+        {DTABS.map(([id, label]) => (
+          <button key={id} onClick={() => setTab(id)} className={'relative shrink-0 py-2.5 text-[14px] font-semibold ' + (tab === id ? 'text-bx-text' : 'text-bx-muted')}>
+            {label}
+            {tab === id && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-bx-accent" />}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'overview' && (
+        <div>
+          {s.trend && (
+            <div data-k="trend-row" className="mt-4 grid grid-cols-4 gap-2">
+              {([['5m', s.trend[3]], ['1h', s.trend[2]], ['6h', s.trend[1]], ['24h', s.trend[0]]] as [string, number][]).map(([k, v]) => (
+                <div key={k} className="rounded-xl bg-bx-surface py-2 text-center">
+                  <p className="text-[11px] text-bx-muted">{k}</p>
+                  <p className={'text-[13px] font-bold tabular-nums ' + (v >= 0 ? 'text-emerald-300' : 'text-rose-300')}>{(v >= 0 ? '+' : '') + v.toFixed(2) + '%'}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="mt-3 grid grid-cols-2 gap-x-6">
+            {stats.map(([k, v]) => (
+              <div key={k} className="border-b border-bx-border py-2.5">
+                <p className="text-[12px] text-bx-muted">{k}</p>
+                <p className={'font-display text-[16px] font-semibold tabular-nums ' + (k === 'vs NAV' ? gapTone(s).split(' ')[1] : '')}>{v}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-[13px] leading-5 text-bx-muted">
+            {s.multiplier === null ? '' : '1 token represents ' + s.multiplier.toFixed(4) + ' share of ' + s.name + '. '}Only authorized participants can redeem tokens for shares. Everyone else trades them on the market.
+          </p>
+          <button onClick={onCopy} className="mt-4 flex items-center gap-1.5 break-all text-left font-mono text-[11px] text-bx-muted">
+            {s.address}
+            {copied ? <Check className="h-3 w-3 shrink-0" /> : <Copy className="h-3 w-3 shrink-0" />}
+          </button>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+            <button onClick={onCheck} className={LINK + ' font-semibold underline underline-offset-4'}>Run Base Safety check</button>
+            <a href={'https://basescan.org/token/' + s.address} target="_blank" rel="noopener noreferrer" className={LINK + ' underline underline-offset-4'}>Basescan</a>
+            <a href="https://www.base.org/assets" target="_blank" rel="noopener noreferrer" className={LINK + ' underline underline-offset-4'}>Official list</a>
+          </div>
+        </div>
+      )}
+
+      {tab === 'positions' && <PositionsTab s={s} />}
+      {tab === 'history' && <HistoryTab s={s} />}
+
+      {tab === 'risks' && (
+        <ul className="mt-4 space-y-2.5">
+          {RISK_LIST.map((r) => (
+            <li key={r} className="flex gap-3 text-[14px] leading-5">
+              <span className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-amber-300" />
+              <span>{r}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="mt-6 text-[11px] leading-4 text-bx-muted">
+        Data: Coinbase Tokenized Stocks API, DexScreener and GeckoTerminal. Not financial advice. Tokenized stocks are only for eligible people outside the U.S.
+      </p>
+    </>
+  );
+}
+
 type Props = {
   data: StocksData | null;
   err: boolean;
@@ -438,60 +592,12 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
       </div>
 
       <PriceChart key={cur.address} s={cur} />
+
       <AiRow className="mt-3">
         <AiButton label="Explain with AI" />
       </AiRow>
-      {cur.trend && (
-        <>
-        <p className="mt-4 text-[12px] font-semibold uppercase tracking-wide text-bx-muted">Price change</p>
-      <div data-k="trend-row" className="mt-1.5 grid grid-cols-4 gap-2">
-          {([['5m', cur.trend[3]], ['1h', cur.trend[2]], ['6h', cur.trend[1]], ['24h', cur.trend[0]]] as [string, number][]).map(([k, v]) => (
-            <div key={k} className="rounded-xl bg-bx-surface py-2 text-center">
-              <p className="text-[11px] text-bx-muted">{k}</p>
-              <p className={'text-[13px] font-bold tabular-nums ' + (v >= 0 ? 'text-emerald-300' : 'text-rose-300')}>{(v >= 0 ? '+' : '') + v.toFixed(2) + '%'}</p>
-            </div>
-          ))}
-        </div>
-        </>
-      )}
 
-      <h3 className="mt-6 font-display text-[18px] font-bold">Stats</h3>
-      <div className="mt-2 grid grid-cols-2 gap-x-6">
-        {stats.map(([k, v]) => (
-          <div key={k} className="border-b border-bx-border py-2.5">
-            <p className="text-[12px] text-bx-muted">{k}</p>
-            <p className={'font-display text-[16px] font-semibold tabular-nums ' + (k === 'vs NAV' ? gapTone(cur).split(' ')[1] : '')}>{v}</p>
-          </div>
-        ))}
-      </div>
-
-      <details className="mt-5 rounded-2xl bg-bx-surface px-4 py-3">
-        <summary className="cursor-pointer list-none text-[15px] font-bold">What you own and the risks</summary>
-        <p className="mt-3 text-[14px] leading-6 text-bx-muted">
-          {cur.multiplier === null ? 'The multiplier is not available right now.' : '1 token represents ' + cur.multiplier.toFixed(4) + ' share of ' + cur.name + '.'} After a dividend or a split the multiplier changes. Only authorized participants can redeem tokens for shares. Everyone else trades them on the market.
-        </p>
-        <ul className="mt-3 space-y-2">
-          {risks.map((r) => (
-            <li key={r} className="flex gap-3 text-[14px] leading-5">
-              <span className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-amber-300" />
-              <span>{r}</span>
-            </li>
-          ))}
-        </ul>
-      </details>
-
-      <button onClick={() => void copy(cur.address)} className="mt-4 flex items-center gap-1.5 break-all text-left font-mono text-[11px] text-bx-muted">
-        {cur.address}
-        {copied ? <Check className="h-3 w-3 shrink-0" /> : <Copy className="h-3 w-3 shrink-0" />}
-      </button>
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
-        <button onClick={() => onCheck(cur.address)} className={LINK + ' font-semibold underline underline-offset-4'}>Run Base Safety check</button>
-        <a href={'https://basescan.org/token/' + cur.address} target="_blank" rel="noopener noreferrer" className={LINK + ' underline underline-offset-4'}>Basescan</a>
-        <a href="https://www.base.org/assets" target="_blank" rel="noopener noreferrer" className={LINK + ' underline underline-offset-4'}>Official list</a>
-      </div>
-      <p className="mt-5 text-[11px] leading-4 text-bx-muted">
-        Data: Coinbase Tokenized Stocks API and GeckoTerminal. Not financial advice. Tokenized stocks are only for eligible people outside the U.S.
-      </p>
+      <StockTabs key={cur.address} s={cur} copied={copied} onCopy={() => void copy(cur.address)} onCheck={() => onCheck(cur.address)} />
 
       {cur.pool && <SetAlertModal isOpen={alertOpen} onClose={() => setAlertOpen(false)} mint={cur.address} poolAddress={cur.pool} symbol={tick(cur)} currentPrice={cur.dexPrice} />}
       <div className="h-28" />
