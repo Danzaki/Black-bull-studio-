@@ -15,6 +15,7 @@ import { loadWatch, saveWatch } from '@/lib/stockWatch';
 import { Logo, PriceChart } from '@/components/stocks/StockParts';
 import StockAbout from '@/components/stocks/StockAbout';
 import StockHistory from '@/components/stocks/StockHistory';
+import StockPositions from '@/components/stocks/StockPositions';
 import TradeFooter from '@/components/stocks/TradeFooter';
 
 const EvmTradeSheet = dynamic(() => import('@/components/terminal/EvmTradeSheet'), {
@@ -26,10 +27,11 @@ const SetAlertModal = dynamic(() => import('@/components/terminal/SetAlertModal'
   loading: () => null,
 });
 
-type TabId = 'overview' | 'history' | 'risk';
+type TabId = 'overview' | 'positions' | 'history' | 'risk';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'overview', label: 'Overview' },
+  { id: 'positions', label: 'Positions' },
   { id: 'history', label: 'History' },
   { id: 'risk', label: 'Risk' },
 ];
@@ -290,6 +292,8 @@ export default function StockPage() {
               </AiRow>
             </div>
           )}
+
+          {tab === 'positions' && <StockPositions stock={stock} />}
 
           {tab === 'history' && (
             <StockHistory stock={stock} />
