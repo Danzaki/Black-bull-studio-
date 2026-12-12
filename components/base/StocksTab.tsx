@@ -84,7 +84,7 @@ function logoSources(s: Stock): string[] {
 }
 
 function Spark({ trend, up }: { trend: number[] | null; up: boolean }) {
-  if (!trend) return <span className="block h-7 w-12 shrink-0" />;
+  if (!trend) return <span className="block h-7 w-10 shrink-0" />;
   // trend = [h24, h6, h1, m5] canji a %. Maki: 24h baya, 6h baya, 1h baya, 5m baya, yanzu
   const ch = [trend[0], trend[1], trend[2], trend[3], 0];
   const pts = ch.map((c) => 100 / (1 + c / 100));
