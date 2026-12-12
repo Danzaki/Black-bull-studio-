@@ -83,20 +83,6 @@ function logoSources(s: Stock): string[] {
   return list;
 }
 
-function Spark({ trend, up }: { trend: number[] | null; up: boolean }) {
-  if (!trend) return <span className="block h-7 w-12 shrink-0" />;
-  // trend = [h24, h6, h1, m5] canji a %. Maki: 24h baya, 6h baya, 1h baya, 5m baya, yanzu
-  const ch = [trend[0], trend[1], trend[2], trend[3], 0];
-  const pts = ch.map((c) => 100 / (1 + c / 100));
-  const min = Math.min(...pts), max = Math.max(...pts), rng = max - min || 1;
-  const d = pts.map((v, i) => (i ? 'L' : 'M') + (i * 12).toFixed(0) + ' ' + (24 - ((v - min) / rng) * 22).toFixed(1)).join(' ');
-  return (
-    <svg viewBox="0 0 48 26" className="block h-7 w-10 shrink-0" aria-hidden>
-      <path d={d} fill="none" stroke={up ? '#6ee7b7' : '#fda4af'} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 function PriceChart({ s }: { s: Stock }) {
   const [tf, setTf] = useState<Timeframe>('1h');
   const { candles, loading } = useChainOHLCV('base', s.pool, tf);
@@ -243,11 +229,13 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
     return (
       <section>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-[26px] font-bold tracking-tight">Stocks</h2>
-          <span className="flex min-w-0 items-center gap-2 rounded-full bg-bx-surface px-3 py-1.5 text-[12px]">
+          <span className="flex min-w-0 items-center gap-2 text-[12px] text-bx-muted">
             <span className={'h-2 w-2 shrink-0 rounded-full ' + (mkt.state === 'open' ? 'bg-emerald-400' : mkt.state === 'closed' ? 'bg-rose-400' : 'bg-amber-300')} />
             <span className="truncate font-semibold">{mkt.label}</span>
           </span>
+          <button onClick={onRefresh} disabled={busy} aria-label="Refresh" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-bx-border active:scale-95 disabled:opacity-50">
+            <RefreshCw className={'h-4 w-4 ' + (busy ? 'animate-spin' : '')} />
+          </button>
         </div>
 
         <div className="mt-3 flex items-center gap-2">
@@ -259,39 +247,25 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
               placeholder="Search stocks"
               autoCapitalize="off"
               autoCorrect="off"
-              className="h-10 w-full rounded-full bg-bx-surface pl-10 pr-4 text-base text-bx-text outline-none placeholder:text-bx-muted focus:ring-1 focus:ring-bx-accent"
+              className="h-10 w-full rounded-xl border border-bx-border bg-bx-surface pl-10 pr-4 text-base text-bx-text outline-none placeholder:text-bx-muted focus:border-bx-accent"
             />
           </div>
-          <button onClick={() => setSectorOpen(true)} className={'h-10 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold ' + (sector === 'all' ? 'border-bx-border text-bx-muted' : 'border-bx-accent bg-bx-accent/15 text-bx-text')}>
+          <button onClick={() => setSectorOpen(true)} className={'h-10 shrink-0 rounded-xl border px-3.5 text-[13px] font-semibold ' + (sector === 'all' ? 'border-bx-border text-bx-muted' : 'border-bx-accent bg-bx-accent/15 text-bx-text')}>
             {sector === 'all' ? 'Sector' : SECTOR_LABEL[sector]}
           </button>
-          <button onClick={onRefresh} disabled={busy} aria-label="Refresh" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-bx-surface active:scale-95 disabled:opacity-50">
-            <RefreshCw className={'h-4 w-4 ' + (busy ? 'animate-spin' : '')} />
-          </button>
         </div>
 
-        <div className="mt-3">
-          
-        </div>
-
-        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+        <div className="no-scrollbar mt-3 flex gap-6 overflow-x-auto border-b border-bx-border">
           {SORTS.filter(([id]) => id !== 'gap' && id !== 'az').map(([id, label]) => (
             <button
               key={id}
               onClick={() => setSort(id)}
-              className={'h-8 shrink-0 rounded-full px-3.5 text-[13px] font-semibold ' + (sort === id ? 'bg-bx-text text-bx-bg' : 'bg-bx-surface text-bx-muted')}
+              className={'relative shrink-0 pb-2.5 text-[14px] font-semibold ' + (sort === id ? 'text-bx-text' : 'text-bx-muted')}
             >
               {label}
+              {sort === id && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-bx-accent" />}
             </button>
           ))}
-        </div>
-
-        <div className="mt-4 flex items-center justify-between border-b border-bx-border pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-bx-muted">
-          <span>Stock</span>
-          <span className="flex gap-6">
-            <span>Price</span>
-            <span className="w-16 text-right">24h</span>
-          </span>
         </div>
 
         {!data && !err && <div className="mt-3 h-64 animate-pulse rounded-2xl bg-bx-surface" />}
@@ -301,23 +275,26 @@ export default function StocksTab({ data, err, busy, onRefresh, onCheck }: Props
 
         <div className="divide-y divide-bx-border/60">
           {splitLive(list).live.map((x) => {
-            const t = navState(x);
-            const warn = t.tone !== 'ok';
+            const sub = x.liquidity
+              ? [x.volume24h ? 'Vol ' + fmtUsd(x.volume24h) : null, 'Liq ' + fmtUsd(x.liquidity)].filter(Boolean).join(' · ')
+              : 'No DEX price';
+            const change = x.change24h;
             return (
-              <button key={x.address} onClick={() => router.push('/stocks/' + x.address)} className="flex w-full items-center gap-2.5 py-2.5 text-left active:bg-white/5">
+              <button key={x.address} type="button" onClick={() => router.push('/stocks/' + x.address)} className="flex w-full items-center gap-3 py-3 text-left active:bg-white/5">
                 <Logo s={x} size={40} />
-                <span className="min-w-0 flex-1 basis-0">
-                  <span className="flex items-center gap-1.5">
-                    <span className="font-display text-[16px] font-bold">{tick(x)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex min-w-0 items-baseline gap-2">
+                    <span className="shrink-0 text-[16px] font-bold leading-5">{tick(x)}</span>
+                    <span className="truncate text-[12px] text-bx-muted">{x.name}</span>
                   </span>
-                  <span className="block truncate text-[12px] text-bx-muted">{x.name}</span>
+                  <span className="mt-0.5 block truncate text-[12px] text-bx-muted">{sub}</span>
                 </span>
-                <span className="shrink-0 whitespace-nowrap text-right">
-                  <span className="block font-display text-[16px] font-semibold tabular-nums">{fmtPrice(x.dexPrice ?? x.navPrice)}</span>
-                  <span className="block text-[11px] tabular-nums text-bx-muted">{x.liquidity ? fmtUsd(x.liquidity) + ' liq' : 'No DEX price'}</span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-[16px] font-semibold leading-5 tabular-nums">{fmtPrice(x.dexPrice ?? x.navPrice)}</span>
+                  <span className={'mt-1 inline-block min-w-[68px] rounded-md px-2 py-0.5 text-center text-[12px] font-bold tabular-nums ' + chgTone(x)}>
+                    {change == null ? '--' : (change >= 0 ? '+' : '') + change.toFixed(2) + '%'}
+                  </span>
                 </span>
-                <Spark trend={x.trend} up={(x.change24h ?? 0) >= 0} />
-                <span className={'shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-center text-[12px] font-bold tabular-nums ' + chgTone(x)}>{x.change24h == null ? '--' : (x.change24h >= 0 ? '+' : '') + x.change24h.toFixed(2) + '%'}</span>
               </button>
             );
           })}

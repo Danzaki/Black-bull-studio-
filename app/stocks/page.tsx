@@ -10,11 +10,11 @@ import type { StocksData } from '@/lib/baseStocks';
 
 // Tokens are space-separated RGB triplets: tailwind reads them as rgb(var(--bx-x) / alpha).
 const DARK_TOKENS = {
-  '--bx-bg': '12 10 9',
-  '--bx-surface': '28 25 23',
-  '--bx-border': '52 47 43',
-  '--bx-text': '245 245 244',
-  '--bx-muted': '168 162 158',
+  '--bx-bg': '5 5 5',
+  '--bx-surface': '10 10 10',
+  '--bx-border': '28 28 28',
+  '--bx-text': '245 245 245',
+  '--bx-muted': '140 140 140',
   '--bx-accent': '249 115 22',
 } as React.CSSProperties;
 
@@ -45,8 +45,8 @@ export default function StocksListPage() {
   }, [load]);
 
   return (
-    <main className="min-h-screen bg-[#0c0a09] text-[#f5f5f4]">
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/10 bg-[#0c0a09] px-3 py-3">
+    <main className="min-h-screen bg-[#050505] text-[#f5f5f4]">
+      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/10 bg-[#050505] px-3 py-3">
         <button
           type="button"
           onClick={() => router.push('/community')}
