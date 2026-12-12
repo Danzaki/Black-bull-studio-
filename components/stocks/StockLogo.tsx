@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Stock } from '@/lib/baseStocks';
-import { logoSources, tick } from '@/lib/stocks/format';
+import { logoSources, monogramHue, tick } from '@/lib/stocks/format';
 
 const resolved = new Map<string, string>();
 const STORAGE_KEY = 'bb-stock-logo-';
@@ -41,7 +41,7 @@ export default function Logo({ s, size }: { s: Stock; size: number }) {
         className="absolute inset-0 flex items-center justify-center rounded-full font-bold text-white"
         style={{
           fontSize: size * 0.42,
-          background: '#262626',
+          background: `hsl(${monogramHue(s.symbol)} 55% 42%)`,
         }}
       >
         {tick(s).slice(0, 1).toUpperCase()}
