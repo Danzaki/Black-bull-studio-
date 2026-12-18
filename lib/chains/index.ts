@@ -1,4 +1,4 @@
-export type ChainId = "solana" | "bsc" | "base";
+export type ChainId = "solana" | "bsc" | "base" | "arc";
 
 export type ChainConfig = {
   id: ChainId;
@@ -43,6 +43,17 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     explorerUrl: "https://basescan.org",
     geckoNetwork: "base",
     goplusChainId: "8453",
+  },
+  // USDC is the native (gas) token on Arc. goplusChainId is added only once GoPlus support is verified.
+  arc: {
+    id: "arc",
+    name: "Arc",
+    type: "evm",
+    evmChainId: 5042,
+    nativeSymbol: "USDC",
+    rpcUrl: process.env.NEXT_PUBLIC_ARC_RPC || "https://rpc.mainnet.arc.io",
+    explorerUrl: "https://explorer.arc.io",
+    geckoNetwork: "arc",
   },
 };
 

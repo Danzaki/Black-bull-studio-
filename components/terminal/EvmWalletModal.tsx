@@ -6,6 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { isAddress } from "viem";
 import { ArrowLeft, Check, ClipboardPaste, Copy, ExternalLink, Share2, ShieldAlert } from "lucide-react";
 import { getChain } from "@/lib/chains";
+import { ARC_USDC } from "@/lib/paymentChains";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { confirmDialog, notify } from "@/lib/notify";
 
@@ -18,7 +19,7 @@ interface Holding {
 interface Props {
   tab: "deposit" | "withdraw";
   onClose: () => void;
-  chainId: "bsc" | "base";
+  chainId: "bsc" | "base" | "arc";
   chainName: string;
   symbol: string;
   address: string;
@@ -26,7 +27,7 @@ interface Props {
   holdings: Holding[];
 }
 
-const RESERVE: Record<string, number> = { bsc: 0.003, base: 0.0005 };
+const RESERVE: Record<string, number> = { bsc: 0.003, base: 0.0005, arc: 0.01 };
 
 function short(a: string) {
   return a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a;
@@ -123,10 +124,13 @@ export default function EvmWalletModal({
       const { data: s } = await getSupabaseClient().auth.getSession();
       const t = s.session?.access_token;
       if (!t) throw new Error("Please sign in.");
-      const r = await fetch("/api/evm-wallet/send", {
+      // On Arc the native coin is USDC: send it as the ERC-20, with an explicit amount (the fee comes out of the same balance).
+        const sendToken = chainId === "arc" && token === "native" ? ARC_USDC : token;
+        const sendAmount = isMax && chainId !== "arc" ? "max" : amount.trim();
+        const r = await fetch("/api/evm-wallet/send", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
-        body: JSON.stringify({ chain: chainId, to: recipient.trim(), amount: isMax ? "max" : amount.trim(), token }),
+        body: JSON.stringify({ chain: chainId, to: recipient.trim(), amount: sendAmount, token: sendToken }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Transaction failed.");
@@ -162,7 +166,7 @@ export default function EvmWalletModal({
             <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-400">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
-                Send only {symbol} and tokens on {chainName}. This address also exists on BNB Chain and Base, so a
+                Send only {symbol} and tokens on {chainName}. This address also exists on BNB Chain, Base and Arc, so a
                 transfer on the wrong network can be lost.
               </span>
             </div>

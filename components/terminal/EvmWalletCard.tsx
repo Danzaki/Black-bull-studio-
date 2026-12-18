@@ -10,9 +10,9 @@ import EvmWalletModal from "./EvmWalletModal";
 const usd = (n: number) =>
   n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const NATIVE: Record<string, string> = { bsc: "BNB", base: "ETH" };
+const NATIVE: Record<string, string> = { bsc: "BNB", base: "ETH", arc: "USDC" };
 
-const EXPLORER: Record<string, string> = { base: "https://basescan.org/tx/", bsc: "https://bscscan.com/tx/" };
+const EXPLORER: Record<string, string> = { base: "https://basescan.org/tx/", bsc: "https://bscscan.com/tx/", arc: "https://explorer.arc.io/tx/" };
 
 function ago(iso: string) {
   const t = Date.parse(iso);
@@ -451,7 +451,7 @@ export default function EvmWalletCard() {
         <EvmWalletModal
           tab={modal}
           onClose={() => setModal(null)}
-          chainId={chain.id as "bsc" | "base"}
+          chainId={chain.id as "bsc" | "base" | "arc"}
           chainName={chain.name}
           symbol={symbol}
           address={address}

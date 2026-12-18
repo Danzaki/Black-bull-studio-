@@ -3,8 +3,9 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { bsc, base } from "viem/chains";
 import type { ChainId } from "./chains";
 import { getChain } from "./chains";
+import { arc } from "./paymentChains";
 
-const VIEM_CHAINS = { bsc, base } as const;
+const VIEM_CHAINS = { bsc, base, arc } as const;
 
 // Adireshi guda yana aiki a BNB Chain da Base.
 // Ka boye privateKey da sniperWalletCrypto kafin ka ajiye shi.

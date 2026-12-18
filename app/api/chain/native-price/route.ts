@@ -10,6 +10,7 @@ const WRAPPED: Record<string, string> = {
 
 export async function GET(req: NextRequest) {
   const chain = getChain(req.nextUrl.searchParams.get("chain"));
+  if (chain.id === "arc") return NextResponse.json({ priceUsd: 1 }); // USDC is Arc's native token
   const w = WRAPPED[chain.id];
   if (!w) return NextResponse.json({ error: "Unsupported chain." }, { status: 400 });
   try {

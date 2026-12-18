@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { limitRequest } from "@/lib/rateLimit";
 import { createPublicClient, formatEther, formatUnits, http, isAddress } from "viem";
-import { getChain } from "@/lib/chains";
+import { CHAINS, getChain } from "@/lib/chains";
+import { arc } from "@/lib/paymentChains";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +22,28 @@ function cleanImage(u: unknown): string | null {
   return typeof u === "string" && u.startsWith("http") && !u.includes("missing") ? u : null;
 }
 
+// Arc: USDC is the native token, so the wallet balance is the native balance and is worth $1 per unit.
+// No token-list provider is wired for Arc yet, so only the native balance is returned.
+async function arcHoldings(wallet: string) {
+  if (!isAddress(wallet)) return NextResponse.json({ error: "Invalid wallet address." }, { status: 400 });
+  try {
+    const client = createPublicClient({ chain: arc, transport: http(CHAINS.arc.rpcUrl) });
+    const balance = Number(formatEther(await client.getBalance({ address: wallet })));
+    const native = { symbol: CHAINS.arc.nativeSymbol, balance, priceUsd: 1, valueUsd: balance };
+    return NextResponse.json({
+      chain: "arc", wallet, native, holdings: [], dust: [], unverified: [], totalValueUsd: balance, hiddenCount: 0,
+    });
+  } catch {
+    return NextResponse.json({ error: "Failed to load wallet." }, { status: 502 });
+  }
+}
+
 export async function GET(req: NextRequest) {
   const limited = limitRequest(req, "wallet-holdings", 40);
   if (limited) return limited;
   const chain = getChain(req.nextUrl.searchParams.get("chain"));
   const wallet = req.nextUrl.searchParams.get("wallet") ?? "";
+  if (chain.id === "arc") return arcHoldings(wallet);
 
   const net = ALCHEMY_NET[chain.id];
   const key = process.env.ALCHEMY_API_KEY;

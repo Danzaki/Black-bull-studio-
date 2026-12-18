@@ -116,7 +116,7 @@ function SolanaSnapshot() {
 }
 
 
-const NATIVE: Record<string, string> = { bsc: "BNB", base: "ETH" };
+const NATIVE: Record<string, string> = { bsc: "BNB", base: "ETH", arc: "USDC" };
 
 function EvmSnapshot() {
   const { chain } = useChain();
@@ -187,7 +187,7 @@ function EvmSnapshot() {
         <EvmWalletModal
           tab="deposit"
           onClose={() => setOpen(false)}
-          chainId={chain.id as "bsc" | "base"}
+          chainId={chain.id as "bsc" | "base" | "arc"}
           chainName={chain.name}
           symbol={symbol}
           address={address}
