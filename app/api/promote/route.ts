@@ -4,7 +4,8 @@ import { getUserFromRequest } from '@/lib/supabaseServer';
 import { getSolUsd } from '@/lib/solPrice';
 import { checkPayment } from '@/lib/solanaPayment';
 import { getEvmAddress } from '@/lib/evmCustodial';
-import { checkBaseUsdcPayment } from '@/lib/basePayment';
+import { checkEvmUsdcPayment } from '@/lib/evmUsdcPayment';
+import { isPaymentChainId, type PaymentChainId } from '@/lib/paymentChains';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,21 +24,21 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => ({}));
   const { postId, days, signature } = body;
-  const chain: 'solana' | 'base' = body.chain === 'base' ? 'base' : 'solana';
+  const chain: 'solana' | PaymentChainId = isPaymentChainId(body.chain) ? body.chain : 'solana';
 
   const sigOk =
     typeof signature === 'string' &&
-    (chain === 'base'
+    (chain !== 'solana'
       ? /^0x[a-fA-F0-9]{64}$/.test(signature)
       : signature.length >= 60 && signature.length <= 100);
   if (typeof postId !== 'string' || !sigOk || typeof days !== 'number' || !DAY_OPTIONS.includes(days)) {
     return fail('Invalid request');
   }
-  const sigKey: string = chain === 'base' ? signature.toLowerCase() : signature;
+  const sigKey: string = chain !== 'solana' ? signature.toLowerCase() : signature;
 
   const supaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supaUrl || !serviceKey || (chain === 'solana' && !PLATFORM_WALLET) || (chain === 'base' && !PLATFORM_EVM)) {
+  if (!supaUrl || !serviceKey || (chain === 'solana' && !PLATFORM_WALLET) || (chain !== 'solana' && !PLATFORM_EVM)) {
     return fail('Promotion service is not configured.', 500);
   }
   const admin = createClient(supaUrl, serviceKey);
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
 
   let solAddr: string | null = null;
   let evmAddr: string | null = null;
-  if (chain === 'base') {
+  if (chain !== 'solana') {
     evmAddr = await getEvmAddress(caller.id);
     if (!evmAddr) return fail('No wallet linked to your account');
   } else {
@@ -66,8 +67,8 @@ export async function POST(request: NextRequest) {
     let amountSol = 0;
     let amountUsd: number | null = null;
 
-    if (chain === 'base') {
-      const pay = await checkBaseUsdcPayment({
+    if (chain !== 'solana') {
+      const pay = await checkEvmUsdcPayment(chain, {
         hash: sigKey as `0x${string}`,
         from: evmAddr as string,
         to: PLATFORM_EVM as string,
