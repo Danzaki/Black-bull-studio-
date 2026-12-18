@@ -11,6 +11,7 @@ import {
   zeroAddress,
 } from "viem";
 import { base, bsc } from "viem/chains";
+import { ARC_NATIVE_SCALE, ARC_USDC, PAYMENT_CHAINS, arc } from "@/lib/paymentChains";
 import { getUserFromRequest } from "@/lib/supabaseServer";
 import { ensureEvmWallet, loadEvmAccount } from "@/lib/evmCustodial";
 import { getChain } from "@/lib/chains";
@@ -18,7 +19,7 @@ import { BASE_DATA_SUFFIX } from "@/lib/builderCode";
 
 export const dynamic = "force-dynamic";
 
-const VIEM = { bsc, base } as const;
+const VIEM = { bsc, base, arc } as const;
 const MAX_NATIVE: Record<string, number> = {
   bsc: Number(process.env.EVM_MAX_SEND_BNB ?? 2),
   base: Number(process.env.EVM_MAX_SEND_ETH ?? 0.5),
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
     return bad("Invalid body.");
   }
 
-  const chainId = body.chain === "bsc" || body.chain === "base" ? body.chain : null;
+  const chainId = body.chain === "bsc" || body.chain === "base" || body.chain === "arc" ? body.chain : null;
   if (!chainId) return bad("Unsupported chain.");
 
   const to = String(body.to ?? "").trim();
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
     const account = await loadEvmAccount(user.id);
     if (!account) return bad("Wallet not found.", 404);
 
-    const rpc = getChain(chainId).rpcUrl;
+    const rpc = chainId === "arc" ? PAYMENT_CHAINS.arc.rpcUrl : getChain(chainId).rpcUrl;
     const publicClient = createPublicClient({ chain: VIEM[chainId], transport: http(rpc) });
     const walletClient = createWalletClient({ account, chain: VIEM[chainId], transport: http(rpc) });
     const attributed = createWalletClient({ account, chain: VIEM[chainId], transport: http(rpc), ...(chainId === "base" ? { dataSuffix: BASE_DATA_SUFFIX } : {}) });
@@ -71,6 +72,7 @@ export async function POST(request: NextRequest) {
     const pct = (v: bigint) => (v * BigInt(12)) / BigInt(10); // +20% safety margin
 
     if (isNative) {
+      if (chainId === "arc") return bad("Use the USDC token on Arc.");
       const probe = await publicClient.estimateGas({ account, to: recipient, value: BigInt(1) });
       const fee = pct(probe * gasPrice);
       let value: bigint;
@@ -88,6 +90,7 @@ export async function POST(request: NextRequest) {
     }
 
     const token = getAddress(tokenRaw);
+      if (chainId === "arc" && token !== getAddress(ARC_USDC)) return bad("Only USDC is supported on Arc.");
     const [decimals, tokenBal] = await Promise.all([
       publicClient.readContract({ address: token, abi: erc20Abi, functionName: "decimals" }),
       publicClient.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [account.address] }),
@@ -103,7 +106,13 @@ export async function POST(request: NextRequest) {
       args: [recipient, amount],
       account,
     });
-    if (pct(gas * gasPrice) > nativeBal) return bad("Not enough native token to pay the network fee.");
+    const fee = pct(gas * gasPrice);
+      if (chainId === "arc") {
+        // USDC is Arc's gas token: the amount and the fee come out of the same balance.
+        if (amount * ARC_NATIVE_SCALE + fee > nativeBal) return bad("Insufficient balance (network fee included).");
+      } else if (fee > nativeBal) {
+        return bad("Not enough native token to pay the network fee.");
+      }
 
     const hash = await attributed.writeContract({
       address: token,

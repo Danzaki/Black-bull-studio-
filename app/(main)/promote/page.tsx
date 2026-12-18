@@ -1,5 +1,5 @@
 'use client';
-import PromoteBasePay from '@/components/PromoteBasePay';
+import PromoteUsdcPay from '@/components/PromoteUsdcPay';
 
 import { notify, showMessage } from '@/lib/notify';
 import { useCallback, useEffect, useState } from 'react';
@@ -169,7 +169,7 @@ export default function PromotePage() {
 
       <div className="px-3 py-2 space-y-3 pb-16">
         <p className="text-[12px] leading-relaxed text-bbl-muted">
-          Your post appears in everyone&apos;s feed with a Promoted label. ${USD_PER_DAY} per day, paid in SOL.
+          Your post appears in everyone&apos;s feed with a Promoted label. ${USD_PER_DAY} per day, paid in SOL or USDC.
         </p>
 
         <div className="space-y-1.5">
@@ -240,7 +240,7 @@ export default function PromotePage() {
           )}
         </div>
 
-        <PromoteBasePay postId={selected} days={days} usdPerDay={USD_PER_DAY} onDone={() => { void loadData(); setSelected(null); }} />
+        <PromoteUsdcPay postId={selected} days={days} usdPerDay={USD_PER_DAY} onDone={() => { void loadData(); setSelected(null); }} />
 
         {promos.length > 0 && (
           <div className="space-y-1.5">
