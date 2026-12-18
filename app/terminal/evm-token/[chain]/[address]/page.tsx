@@ -218,6 +218,12 @@ function TradeTable({ trades, onSelectTrader }: { trades: any[]; onSelectTrader:
     } catch {}
   }
   function openTrade(mode: "Buy" | "Sell") {
+    // No swap route is wired for Arc yet: opening the sheet there would crash on missing presets.
+    if (chain.id === "arc") {
+      setNotice("Trading on Arc is not available yet.");
+      setTimeout(() => setNotice(""), 3500);
+      return;
+    }
     setTradeMode(mode === "Buy" ? "BUY" : "SELL");
     setTimeout(() => setNotice(""), 3500);
   }
