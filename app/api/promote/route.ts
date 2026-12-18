@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
       days,
       starts_at: start.toISOString(),
       ends_at: end.toISOString(),
-      ...(chain === 'base' ? { chain: 'base', amount_usd: amountUsd } : {}),
+      ...(chain !== 'solana' ? { chain, amount_usd: amountUsd } : {}),
     });
     if (error) {
       if (error.code === '23505') return fail('Transaction already used');
