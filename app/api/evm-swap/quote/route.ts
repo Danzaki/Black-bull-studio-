@@ -8,7 +8,7 @@ import {
   feeConfig,
   isEvmChain,
   publicClientFor,
-  veloraSwap,
+  dexSwap,
 } from "@/lib/evmSwap";
 
 export const dynamic = "force-dynamic";
@@ -69,10 +69,10 @@ export async function GET(request: NextRequest) {
       dest = NATIVE_TOKEN;
       srcDec = tokenDec;
       destDec = 18;
-      swapFee = fee;
+      swapFee = chainId === "arc" ? null : fee;
     }
 
-    const { priceRoute } = await veloraSwap({
+    const { priceRoute } = await dexSwap({
       chainId,
       src,
       dest,
@@ -85,7 +85,7 @@ export async function GET(request: NextRequest) {
     });
 
     let out = BigInt(priceRoute.destAmount);
-    if (side === "SELL" && fee.bps > 0) out = (out * BigInt(10000 - fee.bps)) / BigInt(10000);
+    if (swapFee && swapFee.bps > 0) out = (out * BigInt(10000 - swapFee.bps)) / BigInt(10000);
     const srcUsd = Number(priceRoute.srcUSD);
     const destUsd = Number(priceRoute.destUSD);
     const impactPct = srcUsd > 0 && destUsd > 0 ? Math.max(0, (1 - destUsd / srcUsd) * 100) : null;
@@ -96,13 +96,13 @@ export async function GET(request: NextRequest) {
       outAmount: formatUnits(out, destDec),
       impactPct,
       gasUsd: Number.isFinite(gasUsd) ? gasUsd : null,
-      feeBps: fee.bps,
+      feeBps: side === "SELL" && !swapFee ? 0 : fee.bps,
       slippageBps,
       balances: { native: Number(formatEther(nativeBal)), token: Number(formatUnits(tokenBal, tokenDec)) },
     });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error("evm-quote:", msg);
-    return bad(msg.startsWith("velora:") ? "No route found for this amount." : "Could not get a quote.", 502);
+    return bad((msg.startsWith("velora:") || msg.startsWith("kyber:")) ? "No route found for this amount." : "Could not get a quote.", 502);
   }
 }

@@ -217,15 +217,7 @@ function TradeTable({ trades, onSelectTrader }: { trades: any[]; onSelectTrader:
       setTimeout(() => setCopied(false), 1600);
     } catch {}
   }
-  // Velora (the swap provider) has no route for Arc yet.
-  const tradingUnavailable = chain.id === "arc";
   function openTrade(mode: "Buy" | "Sell") {
-    // No swap route is wired for Arc yet: opening the sheet there would crash on missing presets.
-    if (chain.id === "arc") {
-      setNotice("Trading on Arc is not available yet.");
-      setTimeout(() => setNotice(""), 3500);
-      return;
-    }
     setTradeMode(mode === "Buy" ? "BUY" : "SELL");
     setTimeout(() => setNotice(""), 3500);
   }
@@ -240,9 +232,9 @@ function TradeTable({ trades, onSelectTrader }: { trades: any[]; onSelectTrader:
     <div className="min-h-screen bg-bb-bg pb-40 text-zinc-100">
       {tradeMode && (
         <EvmTradeSheet
-          chainId={chain.id as "bsc" | "base"}
+          chainId={chain.id as "bsc" | "base" | "arc"}
           chainName={chain.name}
-          nativeSymbol={chain.id === "bsc" ? "BNB" : "ETH"}
+          nativeSymbol={chain.nativeSymbol}
           token={{ address, symbol }}
           initialMode={tradeMode}
           onClose={() => setTradeMode(null)}
@@ -498,15 +490,15 @@ function TradeTable({ trades, onSelectTrader }: { trades: any[]; onSelectTrader:
       )}
 
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-bb-border bg-bb-bg/95 p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:p-3">
-        {!tradingUnavailable && (
+        {chain.id !== "arc" && (
           <PositionStrip chain={chain.id as "bsc" | "base"} token={address} symbol={symbol} priceUsd={price} nativeUsd={nativeUsd} />
         )}
         <div className="mx-auto grid max-w-[1500px] grid-cols-2 gap-2.5">
-          <button type="button" onClick={() => openTrade("Buy")} disabled={tradingUnavailable} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-bb-up text-base font-bold text-black transition-all duration-150 active:scale-[0.97] disabled:opacity-40">
-            <Zap className="h-4 w-4 fill-current" />{tradingUnavailable ? "Unavailable on Arc" : <>Buy {symbol}</>}
+          <button type="button" onClick={() => openTrade("Buy")} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-bb-up text-base font-bold text-black transition-all duration-150 active:scale-[0.97]">
+            <Zap className="h-4 w-4 fill-current" />Buy {symbol}
           </button>
-          <button type="button" onClick={() => openTrade("Sell")} disabled={tradingUnavailable} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-bb-down text-base font-bold text-black transition-all duration-150 active:scale-[0.97] disabled:opacity-40">
-            <TrendingDown className="h-4 w-4" />{tradingUnavailable ? "Unavailable on Arc" : <>Sell {symbol}</>}
+          <button type="button" onClick={() => openTrade("Sell")} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-bb-down text-base font-bold text-black transition-all duration-150 active:scale-[0.97]">
+            <TrendingDown className="h-4 w-4" />Sell {symbol}
           </button>
         </div>
       </div>

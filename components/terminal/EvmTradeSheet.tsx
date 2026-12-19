@@ -10,7 +10,7 @@ import { getSupabaseClient } from "@/lib/supabaseClient";
 type Mode = "BUY" | "SELL";
 
 interface Props {
-  chainId: "bsc" | "base";
+  chainId: "bsc" | "base" | "arc";
   chainName: string;
   nativeSymbol: string;
   token: { address: string; symbol: string };
@@ -27,9 +27,10 @@ interface Quote {
   balances: { native: number; token: number };
 }
 
-const BUY_PRESETS: Record<"bsc" | "base", string[]> = {
+const BUY_PRESETS: Record<"bsc" | "base" | "arc", string[]> = {
   bsc: ["0.0002", "0.0005", "0.001", "0.005"],
   base: ["0.00005", "0.0001", "0.0005", "0.002"],
+  arc: ["1", "5", "10", "25"],
 };
 const SELL_PCTS = [25, 50, 75, 100];
 const fmtN = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: n < 0.001 ? 8 : n < 1 ? 6 : 4 });
