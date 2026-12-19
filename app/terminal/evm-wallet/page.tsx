@@ -7,7 +7,7 @@ import { getSupabaseClient } from "@/lib/supabaseClient";
 
 interface WalletData {
   address: string;
-  balances: { bsc: number | null; base: number | null };
+  balances: { bsc: number | null; base: number | null; arc: number | null };
 }
 
 const fmt = (n: number | null) => (n === null ? "--" : n.toFixed(n < 1 ? 5 : 4));
@@ -72,7 +72,7 @@ export default function MyEvmWalletPage() {
       ) : (
         <div className="space-y-4">
           <div className="rounded-2xl border border-bb-border bg-bb-surface p-4">
-            <p className="text-xs text-zinc-500">Your address (BNB Chain and Base)</p>
+            <p className="text-xs text-zinc-500">Your address (BNB Chain, Base and Arc)</p>
             <button onClick={copy} className="mt-1 flex w-full items-center justify-between gap-2 text-left">
               <span className="break-all font-mono text-sm">{data.address}</span>
               {copied ? <Check className="h-4 w-4 shrink-0 text-bb-up" /> : <Copy className="h-4 w-4 shrink-0 text-zinc-400" />}
@@ -90,11 +90,16 @@ export default function MyEvmWalletPage() {
               <p className="mt-1 text-xl font-bold tabular-nums">{fmt(data.balances.base)}</p>
               <p className="text-xs text-zinc-500">ETH</p>
             </div>
+            <div className="rounded-2xl border border-bb-border bg-bb-surface p-4">
+              <p className="text-xs text-zinc-500">Arc</p>
+              <p className="mt-1 text-xl font-bold tabular-nums">{fmt(data.balances.arc)}</p>
+              <p className="text-xs text-zinc-500">USDC</p>
+            </div>
           </div>
 
           <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-300">
             Same address, separate networks. Send BNB and BEP-20 tokens only on BNB Chain. Send ETH and Base
-            tokens only on Base. Funds sent on the wrong network may be lost.
+            tokens only on Base. Send USDC only on Arc. Funds sent on the wrong network may be lost.
           </p>
         </div>
       )}
