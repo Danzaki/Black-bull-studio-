@@ -14,7 +14,7 @@ import {
   isEvmChain,
   maxTradeNative,
   publicClientFor,
-  veloraSwap,
+  dexSwap,
   walletClientFor,
 } from "@/lib/evmSwap";
 
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
 
       const feeAmt = (amountIn * BigInt(fee.bps)) / BigInt(10000);
       const swapIn = amountIn - feeAmt;
-      const { priceRoute, txParams } = await veloraSwap({
+      const { priceRoute, txParams } = await dexSwap({
         chainId,
         src: NATIVE_TOKEN,
         dest: token,
@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
           .insert({ hash, user_id: user.id, chain: chainId, fee_wei: feeAmt.toString(), fee_address: fee.address });
         if (insErr) console.error("evm-swap fee row:", insErr.message);
       }
-      await recordTrade({ userId: user.id, chain: chainId, side: "BUY", token: token, symbol: body.symbol, amount: amt, unit: chainId === "bsc" ? "BNB" : "ETH", hash, tokenAmount: priceRoute?.destAmount ? Number(priceRoute.destAmount) / Math.pow(10, tokenDec) : null, nativeAmount: Number(amt), usdValue: (() => { const s = Number(priceRoute?.srcUSD); const w = Number(formatEther(swapIn)); return Number.isFinite(s) && s > 0 && w > 0 ? (s / w) * Number(amt) : null; })() });
+      await recordTrade({ userId: user.id, chain: chainId, side: "BUY", token: token, symbol: body.symbol, amount: amt, unit: getChain(chainId).nativeSymbol, hash, tokenAmount: priceRoute?.destAmount ? Number(priceRoute.destAmount) / Math.pow(10, tokenDec) : null, nativeAmount: Number(amt), usdValue: (() => { const s = Number(priceRoute?.srcUSD); const w = Number(formatEther(swapIn)); return Number.isFinite(s) && s > 0 && w > 0 ? (s / w) * Number(amt) : null; })() });
       return NextResponse.json({ success: true, hash, pending: true });
     }
 
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
     const amountIn = pct === 100 ? tokenBal : (tokenBal * BigInt(pct)) / BigInt(100);
     if (amountIn <= BigInt(0)) return bad("Nothing to sell.");
 
-    const { priceRoute, txParams } = await veloraSwap({
+    const { priceRoute, txParams } = await dexSwap({
       chainId,
       src: token,
       dest: NATIVE_TOKEN,
@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
       destDecimals: 18,
       user: own,
       slippageBps,
-      fee,
+      fee: chainId === "arc" ? null : fee,
     });
     const spender = getAddress(txParams.to);
     const to = spender;
@@ -165,6 +165,6 @@ export async function POST(request: NextRequest) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error("evm-swap:", msg);
-    return bad(msg.startsWith("velora:") ? "No route found for this amount." : "Swap failed.", 502);
+    return bad((msg.startsWith("velora:") || msg.startsWith("kyber:")) ? "No route found for this amount." : "Swap failed.", 502);
   }
 }

@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(token ? 200 : 40);
-    if (chain === "solana" || chain === "base" || chain === "bsc") q = q.eq("chain", chain);
+    if (chain === "solana" || chain === "base" || chain === "bsc" || chain === "arc") q = q.eq("chain", chain);
     if (token && ADDR.test(token)) q = q.ilike("token_address", token);
     return q;
   };

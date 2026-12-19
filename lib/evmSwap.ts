@@ -1,14 +1,15 @@
 import { createPublicClient, createWalletClient, getAddress, http, isAddress } from "viem";
 import type { Account } from "viem";
 import { base, bsc } from "viem/chains";
+import { arc } from "@/lib/paymentChains";
 import { getChain } from "@/lib/chains";
 
-export type EvmChainId = "bsc" | "base";
+export type EvmChainId = "bsc" | "base" | "arc";
 export const NATIVE_TOKEN = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
-const VIEM = { bsc, base } as const;
+const VIEM = { bsc, base, arc } as const;
 
 export function isEvmChain(v: unknown): v is EvmChainId {
-  return v === "bsc" || v === "base";
+  return v === "bsc" || v === "base" || v === "arc";
 }
 
 export function publicClientFor(chainId: EvmChainId) {
@@ -38,12 +39,13 @@ export function feeConfig(): FeeConfig {
 }
 
 export function maxTradeNative(chainId: EvmChainId): number {
-  const def = chainId === "bsc" ? 1 : 0.25;
-  const n = Number(chainId === "bsc" ? process.env.EVM_MAX_TRADE_BNB : process.env.EVM_MAX_TRADE_ETH);
+  const def = chainId === "bsc" ? 1 : chainId === "arc" ? 25 : 0.25;
+  const envMax = chainId === "bsc" ? process.env.EVM_MAX_TRADE_BNB : chainId === "arc" ? process.env.EVM_MAX_TRADE_USDC : process.env.EVM_MAX_TRADE_ETH;
+  const n = Number(envMax);
   return Number.isFinite(n) && n > 0 ? n : def;
 }
 
-export const FEE_RESERVE: Record<EvmChainId, string> = { bsc: "0.0002", base: "0.00003" };
+export const FEE_RESERVE: Record<EvmChainId, string> = { bsc: "0.0002", base: "0.00003", arc: "0.05" };
 
 interface VeloraOpts {
   chainId: EvmChainId;
@@ -90,4 +92,68 @@ export async function veloraSwap(o: VeloraOpts): Promise<{ priceRoute: any; txPa
   if (Number(txParams.chainId) !== VIEM[o.chainId].id) throw new Error("velora: wrong chain");
   if (String(txParams.from).toLowerCase() !== o.user.toLowerCase()) throw new Error("velora: wrong sender");
   return { priceRoute, txParams };
+}
+
+// ---------------------------------------------------------------------------
+// Arc: Velora has no route there, so Arc swaps go through KyberSwap.
+// kyberSwap returns the same { priceRoute, txParams } shape as veloraSwap.
+// ---------------------------------------------------------------------------
+const KYBER_API = "https://aggregator-api.kyberswap.com";
+// KyberSwap MetaAggregationRouterV2 as returned by the API on Arc. Any other router is refused before signing.
+const KYBER_ROUTER = "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5";
+const KYBER_SLUG: Partial<Record<EvmChainId, string>> = { arc: "arc" };
+const KYBER_TIMEOUT_MS = 10_000;
+const KYBER_HEADERS = { Accept: "application/json", "Content-Type": "application/json", "x-client-id": "blackbull" };
+
+async function kyberJson(url: string, init?: RequestInit) {
+  const r = await fetch(url, { ...init, headers: KYBER_HEADERS, cache: "no-store", signal: AbortSignal.timeout(KYBER_TIMEOUT_MS) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || j?.code !== 0 || !j?.data) throw new Error(`kyber: ${j?.message ?? r.status}`);
+  return j.data;
+}
+
+export async function kyberSwap(o: VeloraOpts): Promise<{ priceRoute: any; txParams: any }> {
+  const slug = KYBER_SLUG[o.chainId];
+  if (!slug) throw new Error("kyber: unsupported chain");
+  const base = `${KYBER_API}/${slug}/api/v1`;
+
+  const query = new URLSearchParams({ tokenIn: o.src, tokenOut: o.dest, amountIn: o.amount.toString() });
+  const route = await kyberJson(`${base}/routes?${query}`);
+  const summary = route.routeSummary;
+  if (!summary) throw new Error("kyber: no route");
+  if (
+    String(summary.tokenIn).toLowerCase() !== o.src.toLowerCase() ||
+    String(summary.tokenOut).toLowerCase() !== o.dest.toLowerCase()
+  ) {
+    throw new Error("kyber: unexpected tokens");
+  }
+
+  const built = await kyberJson(`${base}/route/build`, {
+    method: "POST",
+    body: JSON.stringify({
+      routeSummary: summary,
+      sender: o.user,
+      recipient: o.user,
+      slippageTolerance: o.slippageBps,
+      source: "blackbull",
+    }),
+  });
+  if (String(built.routerAddress).toLowerCase() !== KYBER_ROUTER.toLowerCase()) throw new Error("kyber: unexpected router");
+  if (String(built.amountIn) !== o.amount.toString()) throw new Error("kyber: amount mismatch");
+  const value = o.src.toLowerCase() === NATIVE_TOKEN.toLowerCase() ? o.amount.toString() : "0";
+  if (String(built.transactionValue ?? "0") !== value) throw new Error("kyber: unexpected value");
+
+  return {
+    priceRoute: {
+      destAmount: String(built.amountOut),
+      srcUSD: built.amountInUsd,
+      destUSD: built.amountOutUsd,
+      gasCostUSD: built.gasUsd,
+    },
+    txParams: { to: built.routerAddress, data: built.data, value, chainId: VIEM[o.chainId].id, from: o.user },
+  };
+}
+
+export function dexSwap(o: VeloraOpts): Promise<{ priceRoute: any; txParams: any }> {
+  return o.chainId === "arc" ? kyberSwap(o) : veloraSwap(o);
 }

@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 
 export type TradeRecord = {
   userId: string;
-  chain: "solana" | "base" | "bsc";
+  chain: "solana" | "base" | "bsc" | "arc";
   side: "BUY" | "SELL";
   token: string;
   symbol?: unknown;
