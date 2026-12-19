@@ -44,7 +44,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     geckoNetwork: "base",
     goplusChainId: "8453",
   },
-  // USDC is the native (gas) token on Arc. goplusChainId is added only once GoPlus support is verified.
+  // USDC is the native (gas) token on Arc.
   arc: {
     id: "arc",
     name: "Arc",
@@ -54,6 +54,7 @@ export const CHAINS: Record<ChainId, ChainConfig> = {
     rpcUrl: process.env.NEXT_PUBLIC_ARC_RPC || "https://rpc.mainnet.arc.io",
     explorerUrl: "https://explorer.arc.io",
     geckoNetwork: "arc",
+    goplusChainId: "5042",
   },
 };
 
