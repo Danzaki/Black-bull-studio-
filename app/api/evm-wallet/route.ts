@@ -10,11 +10,12 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   try {
     const address = await ensureEvmWallet(user.id);
-    const [bsc, base] = await Promise.all([
+    const [bsc, base, arc] = await Promise.all([
       getEvmBalance("bsc", address).catch(() => null),
       getEvmBalance("base", address).catch(() => null),
+      getEvmBalance("arc", address).catch(() => null),
     ]);
-    return NextResponse.json({ address, balances: { bsc, base } });
+    return NextResponse.json({ address, balances: { bsc, base, arc } });
   } catch {
     return NextResponse.json({ error: "Wallet unavailable." }, { status: 500 });
   }
