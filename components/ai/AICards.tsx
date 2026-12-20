@@ -662,7 +662,7 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
   const { send, busy } = useAI();
   const add = d.action === 'add';
   const isEvm = d.chain === 'evm';
-  const [chain, setChain] = useState<'base' | 'bsc' | null>(null);
+  const [chain, setChain] = useState<'base' | 'bsc' | 'arc' | null>(null);
   const short = d.address.slice(0, 6) + '…' + d.address.slice(-4);
 
   const addr = d.address.toLowerCase();
@@ -722,14 +722,14 @@ function WatchConfirmCard({ d }: { d: Extract<AICard, { kind: 'watch-confirm' }>
       {add && isEvm && st !== 'done' && (
         <div className="mt-2 flex items-center gap-2">
           <span className="text-[11px] text-bbl-muted">Chain:</span>
-          {(['base', 'bsc'] as const).map((c) => (
+          {(['base', 'bsc', 'arc'] as const).map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setChain(c)}
               className={'rounded-full border px-3 py-1 text-xs font-medium active:scale-95 ' + (chain === c ? 'border-bbl-accent bg-bbl-accent text-white' : 'border-bbl-text/20')}
             >
-              {c === 'base' ? 'Base' : 'BSC'}
+              {c === 'base' ? 'Base' : c === 'bsc' ? 'BSC' : 'Arc'}
             </button>
           ))}
         </div>

@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     const type = request.nextUrl.searchParams.get("type");
     let query = supabase.from("watched_wallets").select("*").eq("user_id", user.id);
     if (type === "solana") query = query.eq("chain", "solana");
-    else if (type === "evm") query = query.in("chain", ["bsc", "base"]);
+    else if (type === "evm") query = query.in("chain", ["bsc", "base", "arc"]);
     const { data, error } = await query.order("created_at", { ascending: false });
 
     if (error) {
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     }
 
     const chain =
-      typeof body.chain === "string" && ["solana", "bsc", "base"].includes(body.chain) ? body.chain : "solana";
+      typeof body.chain === "string" && ["solana", "bsc", "base", "arc"].includes(body.chain) ? body.chain : "solana";
     const rawAddress = typeof body.walletAddress === "string" ? body.walletAddress.trim() : "";
     const isEvm = chain !== "solana";
     if (isEvm && !/^0x[a-fA-F0-9]{40}$/.test(rawAddress)) {
