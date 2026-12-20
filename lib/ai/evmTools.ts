@@ -4,7 +4,7 @@ import { explorerTokenUrl } from '@/lib/chains';
 import { plainRisk, headline } from '@/lib/baseRisk';
 
 const EVM = /^0x[a-fA-F0-9]{40}$/;
-const NAMES: Record<string, string> = { bsc: 'BNB Chain', base: 'Base' };
+const NAMES: Record<string, string> = { bsc: 'BNB Chain', base: 'Base', arc: 'Arc' };
 const LEVELS = ['safe', 'caution', 'warning', 'danger'];
 
 // Token names/symbols/flags are third-party text: strip control chars and cap length.
@@ -38,27 +38,27 @@ async function getJson(url: string, signal?: AbortSignal) {
 function parse(a: any) {
   const chain = String(a?.chain ?? '').toLowerCase();
   const address = String(a?.address ?? '').toLowerCase();
-  if (chain !== 'bsc' && chain !== 'base') throw new Error('chain must be "bsc" or "base"');
+  if (chain !== 'bsc' && chain !== 'base' && chain !== 'arc') throw new Error('chain must be "bsc", "base" or "arc"');
   if (!EVM.test(address)) throw new Error('invalid EVM address');
-  return { chain: chain as 'bsc' | 'base', address };
+  return { chain: chain as 'bsc' | 'base' | 'arc', address };
 }
 
 const params = Schema.object({
   properties: {
-    chain: Schema.string({ description: '"bsc" (BNB Chain) or "base"' }),
+    chain: Schema.string({ description: '"bsc" (BNB Chain), "base" or "arc"' }),
     address: Schema.string({ description: 'Token contract address (0x...)' }),
   },
 });
 
 export const EVM_HINTS = [
-  '- For an EVM token (BNB Chain or Base, address starting with 0x) use get_evm_token_market and check_evm_token_security. Never use the Solana tools for a 0x address.',
+  '- For an EVM token (BNB Chain, Base or Arc, address starting with 0x) use get_evm_token_market and check_evm_token_security. Never use the Solana tools for a 0x address.',
 ];
 
 export const EVM_TOOLS: Tool[] = [
   {
     name: 'get_evm_token_market',
     label: () => 'Fetching market data',
-    description: 'Live market data for a BNB Chain or Base token: price, market cap, liquidity, 24h volume and change, buys and sells.',
+    description: 'Live market data for a BNB Chain, Base or Arc token: price, market cap, liquidity, 24h volume and change, buys and sells.',
     parameters: params,
     run: async (a, signal) => {
       const { chain, address } = parse(a);
@@ -86,7 +86,7 @@ export const EVM_TOOLS: Tool[] = [
   {
     name: 'check_evm_token_security',
     label: () => 'Running security check',
-    description: 'Security screen for a BNB Chain or Base token (GoPlus): honeypot, taxes, owner powers, holders, and a safe/caution/warning/danger level.',
+    description: 'Security screen for a BNB Chain, Base or Arc token (GoPlus): honeypot, taxes, owner powers, holders, and a safe/caution/warning/danger level.',
     parameters: params,
     run: async (a, signal) => {
       const { chain, address } = parse(a);
