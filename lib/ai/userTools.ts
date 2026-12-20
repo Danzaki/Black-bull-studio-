@@ -62,7 +62,7 @@ export const USER_TOOLS: Tool[] = [
   {
     name: 'get_my_trades',
     label: () => 'Loading your trades',
-    description: 'The recent buys and sells the signed-in user made in this app (Solana, Base and BSC): token, amount, chain and time. Returns up to 10.',
+    description: 'The recent buys and sells the signed-in user made in this app (Solana, Base, BSC and Arc): token, amount, chain and time. Returns up to 10.',
     parameters: Schema.object({ properties: {} }),
     run: async (_a, signal) => {
       const j = await getJson('/api/trade-history', signal, true);

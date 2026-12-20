@@ -1,5 +1,6 @@
 'use client';
 import { AlertTriangle, Check, ExternalLink, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { getChain } from '@/lib/chains';
 import type { AICard, ToolStep } from '@/lib/ai/tools';
 import { useEffect, useState } from 'react';
 import { useAI } from './AIProvider';
@@ -103,8 +104,8 @@ function MarketCard({ d, risk }: { d: Extract<AICard, { kind: 'market' }>['data'
       {sheet && d.chain && (
         <EvmTradeSheet
           chainId={d.chain}
-          chainName={d.chain === 'bsc' ? 'BNB Chain' : 'Base'}
-          nativeSymbol={d.chain === 'bsc' ? 'BNB' : 'ETH'}
+          chainName={getChain(d.chain).name}
+          nativeSymbol={getChain(d.chain).nativeSymbol}
           token={{ address: d.mint, symbol: d.symbol }}
           initialMode={sheet.mode}
           onClose={() => setSheet(null)}
