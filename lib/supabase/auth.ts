@@ -68,7 +68,11 @@ export async function signInWithProvider(provider: "google" | "twitter") {
   const supabase = createClient();
   const { error } = await supabase.auth.signInWithOAuth({
     provider,
-    options: { redirectTo: `${window.location.origin}/auth/callback` },
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+      // Always show Google's account list, so a different account can be chosen after signing out.
+      ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : {}),
+    },
   });
   if (error) throw error;
 }
