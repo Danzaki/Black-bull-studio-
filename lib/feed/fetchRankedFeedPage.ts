@@ -4,7 +4,6 @@ import { rankItems, RANK, type Relations } from './rank';
 import { FEED_PAGE_SIZE, type FeedPage } from './types';
 
 const POOL = 100;
-const CACHE_MS = 2 * 60_000;
 
 type PoolEntry = {
   at: number;
@@ -34,12 +33,17 @@ async function relations(supabase: SupabaseClient, me: string | null): Promise<R
 }
 
 async function buildPool(supabase: SupabaseClient): Promise<PoolEntry> {
+  // Load follow relations while the posts load, not after them.
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const relPromise = relations(supabase, session?.user?.id ?? null);
   const since = new Date(Date.now() - RANK.poolHours * 3_600_000).toISOString();
   let pool = await fetchFeedPage(supabase, { tab: 'forYou', cursor: null, pageSize: POOL, since });
   // Small community: if the recent window is thin, rank all posts instead of showing an empty feed.
   const widened = pool.items.length < FEED_PAGE_SIZE;
   if (widened) pool = await fetchFeedPage(supabase, { tab: 'forYou', cursor: null, pageSize: POOL });
-  const rel = await relations(supabase, pool.userId);
+  const rel = await relPromise;
   return { at: Date.now(), pool, rel, since, widened };
 }
 
@@ -53,10 +57,10 @@ export async function fetchRankedFeedPage(
   }
 
   const offset = cursor?.startsWith('r:') ? Math.max(0, parseInt(cursor.slice(2), 10) || 0) : 0;
-  const fresh = offset > 0 && cached && Date.now() - cached.at < CACHE_MS;
-  const entry = fresh && cached ? cached : (cached = await buildPool(supabase));
+  // Keep one pool and one clock while scrolling, so posts don't repeat or go missing.
+  const entry = offset > 0 && cached ? cached : (cached = await buildPool(supabase));
 
-  const ranked = rankItems(entry.pool.items, entry.pool.counts, entry.rel);
+  const ranked = rankItems(entry.pool.items, entry.pool.counts, entry.rel, entry.at);
   const end = offset + FEED_PAGE_SIZE;
   const tail = entry.widened ? entry.pool.nextCursor : (entry.pool.nextCursor ?? entry.since);
   const nextCursor = end < ranked.length ? `r:${end}` : tail ? `t:${tail}` : null;

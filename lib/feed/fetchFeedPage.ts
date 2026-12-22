@@ -233,9 +233,10 @@ export async function fetchFeedPage(supabase: SupabaseClient, opts: FetchOptions
   const userId = session?.user?.id ?? null;
   if (tab === 'following' && !userId) return { ...EMPTY_PAGE, userId };
 
-  const hiddenIds = await loadHiddenIds(supabase, userId);
-  const followingIds =
-    tab === 'following' && userId ? await loadFollowingIds(supabase, userId) : [];
+  const [hiddenIds, followingIds] = await Promise.all([
+    loadHiddenIds(supabase, userId),
+    tab === 'following' && userId ? loadFollowingIds(supabase, userId) : Promise.resolve([] as string[]),
+  ]);
 
   let postsQuery = supabase
     .from('posts')

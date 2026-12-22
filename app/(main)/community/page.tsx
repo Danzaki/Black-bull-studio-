@@ -183,6 +183,12 @@ export default function CommunityPage() {
 
   const promoted = usePromoted();
 
+  // Pull-to-refresh reloads only the first page, not every page already scrolled.
+  const pullRefresh = useCallback(async () => {
+    keepFirstFeedPage(queryClient, activeTab);
+    await fetchPosts();
+  }, [queryClient, activeTab, fetchPosts]);
+
   async function showNewPosts() {
     setNewPostsCount(0);
     latestSeenTimeRef.current = null;
@@ -297,7 +303,7 @@ export default function CommunityPage() {
 
   return (
     <>
-      <PullToRefresh onRefresh={fetchPosts} />
+      <PullToRefresh onRefresh={pullRefresh} />
       <div className="w-full max-w-full bg-bbl-bg text-bbl-text overflow-x-clip">
         <div className="bb-hide-up flex border-b border-bbl-border sticky top-12 bg-bbl-bg/95 backdrop-blur-md z-40 w-full">
           <Link
