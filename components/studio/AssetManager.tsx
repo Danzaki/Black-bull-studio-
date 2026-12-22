@@ -1,5 +1,6 @@
 "use client";
 
+import { publish } from '@/lib/publish';
 import { useEffect, useState, useCallback } from "react";
 import { Download, Trash2, Send } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabaseClient";
@@ -86,10 +87,10 @@ export default function AssetManager() {
       return;
     }
 
-    const { error } = await supabase.from("posts").insert({
-      content: asset.prompt || "Made with Black Bull AI Studio 🐂🎨",
-      image_url: asset.image_url,
-      user_id: user.id,
+    const { error } = await publish({
+      kind: 'post',
+      text: asset.prompt || "Made with Black Bull AI Studio 🐂🎨",
+      imageUrls: [asset.image_url],
     });
 
     if (error) {

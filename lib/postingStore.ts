@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '@/lib/supabaseClient';
+import { publish } from '@/lib/publish';
 import { authedFetch } from '@/lib/authedFetch';
 import { extractMentionedUsernames } from '@/lib/parseMentions';
 import { invalidateFeedCache } from '@/lib/feedCache';
@@ -56,21 +57,6 @@ async function run() {
     const supabase = getSupabaseClient();
 
     if (!j.inserted) {
-      if (j.text) {
-        try {
-          const r = await fetch('/api/moderate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: j.text }),
-          });
-          const m = await r.json();
-          if (m.flagged) {
-            setState({ status: 'failed', fatal: true, error: "This post violates our content guidelines and can't be posted." });
-            return;
-          }
-        } catch {}
-      }
-
       const { data: { user }, error: uErr } = await supabase.auth.getUser();
       if (!user) {
         setState({
@@ -82,18 +68,19 @@ async function run() {
       }
       j.userId = user.id;
 
-      const { error } = await supabase.from('posts').insert({
+      const { error } = await publish({
+        kind: 'post',
         id: j.id,
-        content: j.text,
-        image_url: j.imageUrls[0] ?? null,
-        image_urls: j.imageUrls,
-        user_id: user.id,
-        token_mint: j.tokenMint,
+        text: j.text,
+        imageUrls: j.imageUrls,
+        tokenMint: j.tokenMint,
+        hasPoll: !!j.poll,
       });
       if (error && error.code !== '23505') {
         const fast = error.message?.includes('posting too fast');
         setState({
           status: 'failed',
+          fatal: error.code === 'flagged',
           error: !error.code ? NET_MSG : fast ? 'You are posting too fast. Please slow down.' : error.message,
         });
         return;

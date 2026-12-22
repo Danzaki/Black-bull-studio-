@@ -1,5 +1,6 @@
 "use client";
 
+import { publish } from '@/lib/publish';
 import { useEffect, useState } from "react";
 import { Download, Trash2, Send } from "lucide-react";
 import PromptEditor from "@/components/studio/PromptEditor";
@@ -66,11 +67,11 @@ export default function StudioPage() {
       return;
     }
 
-    const { error } = await supabase.from("posts").insert({
-      content: caption.trim() || "Made with Black Bull AI Studio 🐂🎨",
-      image_url: generatedImage,
-      remix_prompt: prompt.trim().slice(0, 500) || null,
-      user_id: user.id,
+    const { error } = await publish({
+      kind: 'post',
+      text: caption.trim() || "Made with Black Bull AI Studio 🐂🎨",
+      imageUrls: generatedImage ? [generatedImage] : [],
+      remixPrompt: prompt.trim(),
     });
 
     if (error) {

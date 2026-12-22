@@ -1,5 +1,6 @@
 'use client';
 
+import { publish } from '@/lib/publish';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -58,14 +59,7 @@ export function QuoteComposer({ post, supabase, currentUserId, onClose, onPosted
     const text = content.trim();
     if (!currentUserId || submitting) return;
     setSubmitting(true);
-    if (text) {
-      try {
-        const r = await fetch('/api/moderate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
-        const j = await r.json();
-        if (j.flagged) { showToast("This quote violates our content guidelines"); setSubmitting(false); return; }
-      } catch {}
-    }
-    const { error } = await supabase.from('posts').insert({ id: crypto.randomUUID(), content: text, image_url: null, image_urls: [], user_id: currentUserId, quoted_post_id: post.id });
+    const { error } = await publish({ kind: 'post', text, quotedPostId: post.id });
     if (error) { showToast(error.message?.includes('posting too fast') ? 'You are posting too fast. Please slow down.' : error.message); setSubmitting(false); return; }
     try { navigator.vibrate?.(10); } catch {}
     if (post.user_id && post.user_id !== currentUserId) {

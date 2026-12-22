@@ -1,5 +1,6 @@
 'use client';
 
+import { publish } from '@/lib/publish';
 import { notify } from '@/lib/notify';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import type { getSupabaseClient } from '@/lib/supabaseClient';
@@ -177,29 +178,7 @@ export function CommentSection({
     requestAnimationFrame(() => document.getElementById('bb-comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     try { navigator.vibrate?.(10); } catch {}
 
-    if (trimmed) {
-      try {
-        const modRes = await fetch('/api/moderate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: trimmed }),
-        });
-        const modResult = await modRes.json();
-        if (modResult.flagged) {
-          rollback("This comment violates our content guidelines and can't be posted");
-          setSubmitting(false);
-          return;
-        }
-      } catch (modErr) {
-        console.error('Moderation check error:', modErr);
-      }
-    }
-
-    const { data, error } = await supabase
-      .from('comments')
-      .insert({ post_id: postId, user_id: currentUserId, text: trimmed, parent_comment_id: null, image_url: imageToSend })
-      .select('id')
-      .single();
+    const { data, error } = await publish({ kind: 'comment', postId, text: trimmed, imageUrls: imageToSend ? [imageToSend] : [] });
 
     if (error || !data) {
       const msg = error?.message ?? 'Could not post your reply';

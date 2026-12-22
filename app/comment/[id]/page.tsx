@@ -1,5 +1,6 @@
 'use client';
 
+import { publish } from '@/lib/publish';
 import { notify } from '@/lib/notify';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -269,26 +270,7 @@ export default function CommentThreadPage() {
     setReplies((prev) => [optimistic, ...prev]);
     try { navigator.vibrate?.(10); } catch {}
 
-    try {
-      const modRes = await fetch('/api/moderate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: trimmed }),
-      });
-      const modResult = await modRes.json();
-      if (modResult.flagged) {
-        rollback("This reply violates our content guidelines and can't be posted");
-        return;
-      }
-    } catch (modErr) {
-      console.error('Moderation check error:', modErr);
-    }
-
-    const { data, error: insertError } = await supabase
-      .from('comments')
-      .insert({ post_id: comment.post_id, user_id: currentUserId, text: trimmed, parent_comment_id: comment.id })
-      .select('id')
-      .single();
+    const { data, error: insertError } = await publish({ kind: 'comment', postId: comment.post_id, parentId: comment.id, text: trimmed });
 
     if (insertError || !data) {
       const msg = insertError?.message ?? 'Could not post your reply';
