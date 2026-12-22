@@ -134,6 +134,7 @@ export function RepostMenu({
           .is('quote_content', null);
 
     busy.current = false;
+    if (!error) void queryClient.invalidateQueries({ queryKey: ["feed"] });
     if (error) {
       setReposted(!next);
       setCount((c) => Math.max(0, c + (next ? -1 : 1)));
