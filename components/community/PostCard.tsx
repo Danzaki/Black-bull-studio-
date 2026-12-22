@@ -544,7 +544,7 @@ function PostCardInner({
                   postId={post.id}
                   supabase={supabase}
                   currentUserId={currentUserId}
-                  onChange={fetchPosts}
+                  onChange={repostStateKnown ? undefined : fetchPosts}
                   onQuoteClick={() => setQuoteOpen(true)}
                 />
               </div>

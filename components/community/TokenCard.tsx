@@ -29,18 +29,25 @@ type Info = {
   suspect: boolean;
 };
 
-const memo = new Map<string, Promise<Info | null>>();
+const TTL = 60_000; // prices are re-fetched after a minute
+const memo = new Map<string, { at: number; p: Promise<Info | null> }>();
+const ready = new Map<string, Info>();
 
 function load(mint: string): Promise<Info | null> {
-  let p = memo.get(mint);
-  if (!p) {
-    p = authedFetch('/api/token/info?mint=' + encodeURIComponent(mint))
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => (j && j.card ? (j as Info) : null))
-      .catch(() => null);
-    memo.set(mint, p);
-    if (memo.size > 200) memo.delete(memo.keys().next().value as string);
-  }
+  const hit = memo.get(mint);
+  if (hit && Date.now() - hit.at < TTL) return hit.p;
+  const p = authedFetch('/api/token/info?mint=' + encodeURIComponent(mint))
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => (j && j.card ? (j as Info) : null))
+    .catch(() => null)
+    .then((info) => {
+      if (info) ready.set(mint, info);
+      else memo.delete(mint);
+      if (ready.size > 200) ready.delete(ready.keys().next().value as string);
+      return info;
+    });
+  memo.set(mint, { at: Date.now(), p });
+  if (memo.size > 200) memo.delete(memo.keys().next().value as string);
   return p;
 }
 
@@ -77,8 +84,13 @@ function host(u: string) {
 export default function TokenCard({ mint }: { mint: string | null | undefined }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [info, setInfo] = useState<Info | null>(null);
-  const [done, setDone] = useState(false);
+  const [info, setInfo] = useState<Info | null>(() => (mint ? ready.get(mint) ?? null : null));
+  const [done, setDone] = useState(() => !!mint && ready.has(mint));
+
+  useEffect(() => {
+    setInfo(mint ? ready.get(mint) ?? null : null);
+    setDone(!!mint && ready.has(mint));
+  }, [mint]);
 
   useEffect(() => {
     if (!mint || !ref.current) return;

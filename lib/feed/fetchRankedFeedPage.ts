@@ -58,7 +58,8 @@ export async function fetchRankedFeedPage(
 
   const offset = cursor?.startsWith('r:') ? Math.max(0, parseInt(cursor.slice(2), 10) || 0) : 0;
   // Keep one pool and one clock while scrolling, so posts don't repeat or go missing.
-  const entry = offset > 0 && cached ? cached : (cached = await buildPool(supabase));
+  const reuse = offset > 0 && !!cached;
+  const entry = reuse && cached ? cached : (cached = await buildPool(supabase));
 
   const ranked = rankItems(entry.pool.items, entry.pool.counts, entry.rel, entry.at);
   const end = offset + FEED_PAGE_SIZE;
@@ -68,9 +69,10 @@ export async function fetchRankedFeedPage(
   return {
     items: ranked.slice(offset, end),
     nextCursor,
-    reposted: entry.pool.reposted,
-    bookmarked: entry.pool.bookmarked,
-    counts: entry.pool.counts,
+    // The first page already holds these; repeating them would undo later taps.
+    reposted: reuse ? [] : entry.pool.reposted,
+    bookmarked: reuse ? [] : entry.pool.bookmarked,
+    counts: reuse ? {} : entry.pool.counts,
     userId: entry.pool.userId,
   };
 }

@@ -18,6 +18,8 @@ interface PollData {
 }
 
 const pending = new Map<string, Array<(p: PollData | null) => void>>();
+// Last known result per post, so a re-mounted card doesn't jump while scrolling.
+const known = new Map<string, PollData | null>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 async function flush() {
@@ -34,6 +36,7 @@ async function flush() {
   rows.forEach((r) => byPost.set(r.post_id, { ...r, total: Number(r.total) }));
   batch.forEach((resolvers, id) => {
     const row = byPost.get(id) ?? null;
+    known.set(id, row);
     resolvers.forEach((resolve) => resolve(row));
   });
 }
@@ -120,7 +123,7 @@ function PollBody({
 }
 
 export default function PostPoll({ postId }: { postId: string }) {
-  const [poll, setPoll] = useState<PollData | null>(null);
+  const [poll, setPoll] = useState<PollData | null>(() => known.get(postId) ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -155,7 +158,11 @@ export default function PostPoll({ postId }: { postId: string }) {
     }
     const { data } = await supabase.rpc("get_polls", { p_post_ids: [poll.post_id] });
     const row = ((data ?? []) as PollData[])[0];
-    if (row) setPoll({ ...row, total: Number(row.total) });
+    if (row) {
+      const next = { ...row, total: Number(row.total) };
+      known.set(postId, next);
+      setPoll(next);
+    }
     setBusy(false);
   }
 

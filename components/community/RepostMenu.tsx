@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { getSupabaseClient } from '@/lib/supabaseClient';
+import { useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/components/ToastProvider';
 import { RepostIcon } from './icons';
 
 function CheckIcon() {
@@ -40,6 +42,25 @@ export function RepostMenu({
   const [count, setCount] = useState(initial?.count ?? 0);
   const menuRef = useRef<HTMLDivElement>(null);
   const known = !!initial;
+  const busy = useRef(false);
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+
+  // Keep cached feed pages in step, so the state survives scrolling away and back.
+  function patchFeed(next: boolean) {
+    queryClient.setQueriesData({ queryKey: ['feed'] }, (old: any) => {
+      if (!old?.pages) return old;
+      return {
+        ...old,
+        pages: old.pages.map((pg: any, i: number) => {
+          const rest = (pg.reposted ?? []).filter((x: string) => x !== postId);
+          const counts = { ...pg.counts };
+          if (postId in counts) counts[postId] = Math.max(0, counts[postId] + (next ? 1 : -1));
+          return { ...pg, counts, reposted: next && i === 0 ? [...rest, postId] : rest };
+        }),
+      };
+    });
+  }
 
   useEffect(() => {
     if (initial) {
@@ -88,26 +109,38 @@ export function RepostMenu({
   }, [open]);
 
   async function handleRepost() {
-    if (!currentUserId) return;
     setOpen(false);
-
-    if (reposted) {
-      await supabase
-        .from('reposts')
-        .delete()
-        .eq('post_id', postId)
-        .eq('user_id', currentUserId)
-        .is('quote_content', null);
-      setReposted(false);
-      setCount((c) => Math.max(0, c - 1));
-    } else {
-      await supabase
-        .from('reposts')
-        .insert({ post_id: postId, user_id: currentUserId, quote_content: null });
-      setReposted(true);
-      setCount((c) => c + 1);
+    if (!currentUserId) {
+      showToast('Please log in to repost');
+      return;
     }
+    if (busy.current) return;
+    busy.current = true;
 
+    // Show the change at once, undo it if the server refuses.
+    const next = !reposted;
+    setReposted(next);
+    setCount((c) => Math.max(0, c + (next ? 1 : -1)));
+
+    const { error } = next
+      ? await supabase
+          .from('reposts')
+          .insert({ post_id: postId, user_id: currentUserId, quote_content: null })
+      : await supabase
+          .from('reposts')
+          .delete()
+          .eq('post_id', postId)
+          .eq('user_id', currentUserId)
+          .is('quote_content', null);
+
+    busy.current = false;
+    if (error) {
+      setReposted(!next);
+      setCount((c) => Math.max(0, c + (next ? -1 : 1)));
+      showToast("Couldn't update repost");
+      return;
+    }
+    patchFeed(next);
     onChange?.();
   }
 
