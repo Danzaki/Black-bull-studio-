@@ -9,6 +9,8 @@ export type PostPayload = {
   imageUrls: string[];
   tokenMint: string | null;
   poll: { options: string[]; minutes: number } | null;
+  remixPrompt?: string;
+  keepDraft?: boolean;
 };
 
 export type PostingState = {
@@ -75,6 +77,7 @@ async function run() {
         imageUrls: j.imageUrls,
         tokenMint: j.tokenMint,
         hasPoll: !!j.poll,
+        remixPrompt: j.remixPrompt,
       });
       if (error && error.code !== '23505') {
         const fast = error.message?.includes('posting too fast');
@@ -143,7 +146,7 @@ async function run() {
       j.mentionsDone = true;
     }
 
-    try { localStorage.removeItem('bb_post_draft'); } catch {}
+    try { if (!j.keepDraft) localStorage.removeItem('bb_post_draft'); } catch {}
     invalidateFeedCache();
     job = null;
     setState({ status: 'done', postId: j.id });

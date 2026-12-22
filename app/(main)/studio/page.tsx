@@ -1,6 +1,7 @@
 "use client";
 
-import { publish } from '@/lib/publish';
+import { startPosting, getPostingState } from '@/lib/postingStore';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from "react";
 import { Download, Trash2, Send } from "lucide-react";
 import PromptEditor from "@/components/studio/PromptEditor";
@@ -56,31 +57,28 @@ export default function StudioPage() {
     }
   }
 
+  const router = useRouter();
+
   async function handlePostToCommunity() {
     if (!generatedImage || posting) return;
     setPosting(true);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      notify("Please log in to post");
+    if (getPostingState().status === 'posting') {
+      notify("Please wait for your last post");
       setPosting(false);
       return;
     }
-
-    const { error } = await publish({
-      kind: 'post',
+    startPosting({
       text: caption.trim() || "Made with Black Bull AI Studio 🐂🎨",
-      imageUrls: generatedImage ? [generatedImage] : [],
+      imageUrls: [generatedImage],
+      tokenMint: null,
+      poll: null,
       remixPrompt: prompt.trim(),
+      keepDraft: true,
     });
-
-    if (error) {
-      notify("Error posting: " + error.message);
-    } else {
-      notify("Posted to Community!");
-      handleClear();
-    }
+    handleClear();
     setPosting(false);
+    router.push('/community');
   }
 
   const tabs = [

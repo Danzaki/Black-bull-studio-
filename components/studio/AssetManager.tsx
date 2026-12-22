@@ -1,6 +1,7 @@
 "use client";
 
-import { publish } from '@/lib/publish';
+import { startPosting, getPostingState } from '@/lib/postingStore';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from "react";
 import { Download, Trash2, Send } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabaseClient";
@@ -78,27 +79,24 @@ export default function AssetManager() {
     }
   }
 
+  const router = useRouter();
+
   async function handlePostToCommunity(asset: Asset) {
     setBusyId(asset.id);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      notify("Please log in to post");
+    if (getPostingState().status === 'posting') {
+      notify("Please wait for your last post");
       setBusyId(null);
       return;
     }
-
-    const { error } = await publish({
-      kind: 'post',
+    startPosting({
       text: asset.prompt || "Made with Black Bull AI Studio 🐂🎨",
       imageUrls: [asset.image_url],
+      tokenMint: null,
+      poll: null,
+      keepDraft: true,
     });
-
-    if (error) {
-      notify("Error posting: " + error.message);
-    } else {
-      notify("Posted to Community!");
-    }
     setBusyId(null);
+    router.push('/community');
   }
 
   if (loading) {
