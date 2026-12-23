@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getSupabaseClient } from "@/lib/supabaseClient";
 import { PostCard } from "@/components/community/PostCard";
@@ -16,8 +16,14 @@ import type { FeedItem, FeedTab } from "@/lib/feed/types";
 import EmptyState from "@/components/ui/EmptyState";
 import { Inbox } from "lucide-react";
 import Link from "next/link";
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { useWindowVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import PullToRefresh from "@/components/community/PullToRefresh";
+
+// Kept while the app is open, so coming back lands exactly where you left off.
+const positions: Partial<Record<FeedTab, number>> = {};
+let lastTab: FeedTab = "forYou";
+let savedSizes: VirtualItem[] = [];
+let savedMargin = 0;
 
 function withPromos(
   items: FeedItem[],
@@ -45,7 +51,7 @@ function withPromos(
 export default function CommunityPage() {
   const supabase = getSupabaseClient();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<FeedTab>("forYou");
+  const [activeTab, setActiveTab] = useState<FeedTab>(lastTab);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const latestSeenTimeRef = useRef<string | null>(null);
   const [newPostsCount, setNewPostsCount] = useState(0);
@@ -208,39 +214,21 @@ export default function CommunityPage() {
     promoted.filter((pr) => !hiddenUsers.has(pr.post.user_id)),
   );
 
-  useEffect(() => {
-    const key = "bb_feed_scroll_" + activeTab;
-    const save = () => {
-      try { sessionStorage.setItem(key, String(window.scrollY)); } catch {}
-    };
-    window.addEventListener("scroll", save, { passive: true });
-    return () => {
-      save();
-      window.removeEventListener("scroll", save);
-    };
-  }, [activeTab]);
-
-  const restoredRef = useRef(false);
-  useEffect(() => {
-    if (restoredRef.current || feedItems.length === 0) return;
-    restoredRef.current = true;
-    try {
-      const y = Number(sessionStorage.getItem("bb_feed_scroll_" + activeTab) ?? 0);
-      if (y > 0) requestAnimationFrame(() => window.scrollTo(0, y));
-    } catch {}
-  }, [feedItems.length, activeTab]);
-
   const listRef = useRef<HTMLDivElement>(null);
-  const [margin, setMargin] = useState(0);
+  const [margin, setMargin] = useState(savedMargin);
   const hasItems = visibleItems.length > 0;
-  useEffect(() => {
-    if (listRef.current) setMargin(listRef.current.getBoundingClientRect().top + window.scrollY);
+  useLayoutEffect(() => {
+    if (!listRef.current) return;
+    savedMargin = listRef.current.getBoundingClientRect().top + window.scrollY;
+    setMargin(savedMargin);
   }, [hasItems, activeTab]);
   const virtualizer = useWindowVirtualizer({
     count: visibleItems.length,
     estimateSize: () => 240,
     overscan: 6,
     scrollMargin: margin,
+    initialMeasurementsCache: savedSizes,
+    initialOffset: () => positions[activeTab] ?? 0,
     getItemKey: (i) => {
       const it = visibleItems[i];
       if (!it) return i;
@@ -249,6 +237,51 @@ export default function CommunityPage() {
       return it.post.id;
     },
   });
+  useEffect(
+    () => () => {
+      savedSizes = virtualizer.measurementsCache.slice();
+    },
+    [virtualizer],
+  );
+
+  // Restore first, then start recording, so the jump to top during navigation isn't saved.
+  useLayoutEffect(() => {
+    lastTab = activeTab;
+    if (!hasItems) return;
+    const target = positions[activeTab] ?? 0;
+    let frame = 0;
+    let tries = 0;
+    const save = () => {
+      if (window.location.pathname === "/community") positions[activeTab] = window.scrollY;
+    };
+    const restore = () => {
+      if (target > 0) {
+        window.scrollTo(0, target);
+        if (Math.abs(window.scrollY - target) > 2 && ++tries < 20) {
+          frame = requestAnimationFrame(restore);
+          return;
+        }
+      }
+      window.addEventListener("scroll", save, { passive: true });
+    };
+    frame = requestAnimationFrame(restore);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", save);
+    };
+  }, [activeTab, hasItems]);
+
+  // Tapping the current tab goes to the top; each tab keeps its own place.
+  function selectTab(tab: FeedTab) {
+    if (tab === activeTab) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    positions[activeTab] = window.scrollY;
+    if (!positions[tab]) window.scrollTo(0, 0);
+    setActiveTab(tab);
+  }
+
   const renderItem = (item: FeedItem) => {
               if (item.kind === "promo") {
                 return (
@@ -316,13 +349,13 @@ export default function CommunityPage() {
             </span>
           </Link>
           <button
-            onClick={() => setActiveTab("forYou")}
+            onClick={() => selectTab("forYou")}
             className={tabClass("forYou")}
           >
             For You
           </button>
           <button
-            onClick={() => setActiveTab("following")}
+            onClick={() => selectTab("following")}
             className={tabClass("following")}
           >
             Following
