@@ -488,7 +488,7 @@ export default function PublicProfilePage() {
         </button>
         <div>
           <h1 className="text-base font-bold leading-tight">{displayName}</h1>
-          <p className="text-xs text-bbl-muted">{posts.filter((p) => !(p as any).__repost).length} posts</p>
+          <p className="text-xs text-bbl-muted">@{profile.username}</p>
         </div>
       </div>
 
