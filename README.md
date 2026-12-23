@@ -1,6 +1,10 @@
 # Black Bull Studio
 
-AI-powered meme creation platform for the Black Bull ecosystem. Create, edit, share, and discover memes with AI tools, community challenges, and creator leaderboards.
+Black Bull Studio is an AI-powered, multi-chain Web3 ecosystem that brings together social networking, AI content creation, crypto trading tools, stock market insights, and blockchain security in one platform.
+
+Users can create and share content, connect with communities, explore digital assets, access AI-powered insights, track market activity, and interact with blockchain ecosystems.
+
+Built to empower creators, traders, developers, and Web3 communities through innovation, AI, and decentralized technology.
 
 ## Project setup
 
