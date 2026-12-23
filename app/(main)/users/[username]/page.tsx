@@ -16,7 +16,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { FileText } from 'lucide-react';
 import EditProfileModal from '@/components/profile/EditProfileModal';
 
-type TabKey = 'posts' | 'replies' | 'likes' | 'bookmarks';
+type TabKey = 'posts' | 'replies' | 'media' | 'likes' | 'bookmarks';
 
 function orderPinned<T extends { id: string }>(list: T[], pinnedId: string | null): T[] {
   if (!pinnedId) return list;
@@ -336,6 +336,29 @@ export default function PublicProfilePage() {
     },
   });
 
+  const [followsMe, setFollowsMe] = useState(false);
+  const [mutuals, setMutuals] = useState<{ total: number; list: any[] }>({ total: 0, list: [] });
+  useEffect(() => {
+    setFollowsMe(false);
+    setMutuals({ total: 0, list: [] });
+    if (!profile || !currentUserId || currentUserId === profile.id) return;
+    let off = false;
+    (async () => {
+      const back: any = await supabase.from('follows').select('id').eq('follower_id', profile.id).eq('following_id', currentUserId).maybeSingle();
+      if (off) return;
+      setFollowsMe(!!back.data);
+      const mine: any = await supabase.from('follows').select('following_id').eq('follower_id', currentUserId).limit(500);
+      const ids = (mine.data ?? []).map((r: any) => r.following_id);
+      if (!ids.length) return;
+      const both: any = await supabase.from('follows').select('follower_id').eq('following_id', profile.id).in('follower_id', ids);
+      const shared = (both.data ?? []).map((r: any) => r.follower_id);
+      if (!shared.length) return;
+      const who: any = await supabase.from('profiles').select('id, username, display_name, avatar_url').in('id', shared.slice(0, 2));
+      if (!off) setMutuals({ total: shared.length, list: who.data ?? [] });
+    })();
+    return () => { off = true; };
+  }, [supabase, profile, currentUserId]);
+
   const [blockState, setBlockState] = useState<'none' | 'iBlocked' | 'blockedMe'>('none');
   useEffect(() => {
     if (!profile || !currentUserId || currentUserId === profile.id) { setBlockState('none'); return; }
@@ -477,118 +500,94 @@ export default function PublicProfilePage() {
         />
       )}
 
-      <div className="h-32 w-full bg-gradient-to-r from-bbl-accent to-bbl-accent/60 relative" style={profile.cover_url ? { backgroundImage: `url(${profile.cover_url})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
-        <div className="absolute -bottom-10 left-3">
-          <div className="h-20 w-20 rounded-full border-[3px] border-bbl-bg bg-bbl-surface overflow-hidden">
-            {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-bbl-accent text-2xl font-bold text-white">
-                {(displayName || 'U').charAt(0).toUpperCase()}
-              </div>
-            )}
-          </div>
+      <div className="h-32 w-full bg-gradient-to-r from-bbl-accent to-bbl-accent/60" style={profile.cover_url ? { backgroundImage: `url(${profile.cover_url})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined} />
+
+      <div className="relative flex items-end gap-4 px-4 -mt-9">
+        <div className="h-[88px] w-[88px] shrink-0 overflow-hidden rounded-full border-4 border-bbl-bg bg-bbl-surface">
+          {profile.avatar_url ? (
+            <img src={profile.avatar_url} alt="Avatar" className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-bbl-accent text-3xl font-bold text-white">{(displayName || 'U').charAt(0).toUpperCase()}</div>
+          )}
+        </div>
+        <div className="flex flex-1 justify-around text-center text-xs text-bbl-muted">
+          <div><b className="block text-lg text-bbl-text">{posts.filter((p) => !(p as any).__repost).length}</b>Posts</div>
+          <Link href={`/users/${profile.username}/followers`}><b className="block text-lg text-bbl-text">{followersCount}</b>Followers</Link>
+          <Link href={`/users/${profile.username}/following`}><b className="block text-lg text-bbl-text">{followingCount}</b>Following</Link>
         </div>
       </div>
 
-      <div className="flex justify-end px-3 py-2">
+      <div className="px-4 pt-2.5">
+        <h2 className="text-[22px] font-extrabold leading-tight">{displayName}</h2>
+        <p className="text-sm text-bbl-muted">
+          @{profile.username}
+          {followsMe && <span className="ml-2 rounded bg-bbl-text/10 px-1.5 py-0.5 text-xs">Follows you</span>}
+        </p>
+        {profile.bio && <p className="mt-1.5 whitespace-pre-wrap text-sm">{profile.bio}</p>}
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[13px] text-bbl-muted">
+          {profile.location && (<div className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {profile.location}</div>)}
+          {profile.website && (<a href={/^https?:\/\//i.test(profile.website) ? profile.website : 'https://' + profile.website} target="_blank" rel="noopener noreferrer nofollow" className="flex min-w-0 items-center gap-1 text-bbl-accent"><LinkIcon className="h-4 w-4 shrink-0" /> <span className="truncate">{profile.website.replace(/^https?:\/\//i, '').replace(/\/$/, '')}</span></a>)}
+          {(profile as any).created_at && (<div className="flex items-center gap-1"><Calendar className="h-4 w-4" /> Joined {new Date((profile as any).created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>)}
+        </div>
+
+        {mutuals.total > 0 && (
+          <div className="mt-2 flex items-center gap-2 text-[13px] text-bbl-muted">
+            <div className="flex -space-x-2">
+              {mutuals.list.map((m) => (
+                <img key={m.id} src={m.avatar_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(m.username)} alt="" className="h-7 w-7 rounded-full border-2 border-bbl-bg object-cover" />
+              ))}
+            </div>
+            <span className="truncate">Followed by {mutuals.list.map((m) => m.display_name || m.username).join(', ')}{mutuals.total > mutuals.list.length ? ' + ' + (mutuals.total - mutuals.list.length) : ''}</span>
+          </div>
+        )}
+
         {isOwnProfile ? (
-          <div className="w-full">
-            <div className="flex justify-end pl-[88px]">
-              <button
-                onClick={() => setEditOpen(true)}
-                className="flex h-9 items-center rounded-full border border-bbl-border px-4 text-[13px] font-semibold active:bg-bbl-text/5"
-              >
-                Edit Profile
-              </button>
-            </div>
-            <div className="mt-2 flex gap-2">
-              {!(profile as any).verified && (
-                <Link
-                  href="/get-verified"
-                  className="flex h-9 flex-1 items-center justify-center rounded-full bg-bbl-accent text-[13px] font-semibold text-white transition active:scale-95"
-                >
-                  Get Verified
-                </Link>
-              )}
-              <Link
-                href="/promote"
-                className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-bbl-border text-sm font-semibold transition active:scale-95"
-              >
-                <Megaphone className="h-4 w-4" />
-                Promote
-              </Link>
-            </div>
+          <div className="mt-3 flex gap-2">
+            <button onClick={() => setEditOpen(true)} className="h-11 flex-1 rounded-full border border-bbl-border text-sm font-bold active:bg-bbl-text/5">Edit Profile</button>
+            {!(profile as any).verified && (<Link href="/get-verified" className="flex h-11 flex-1 items-center justify-center rounded-full bg-bbl-accent text-sm font-bold text-white">Get Verified</Link>)}
+            <Link href="/promote" className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-bbl-border text-sm font-bold"><Megaphone className="h-4 w-4" />Promote</Link>
           </div>
         ) : currentUserId ? (
-          <div className="relative flex items-center gap-2">
-            <Link href={'/chat?to=' + profile.id} aria-label="Message" className="flex h-9 w-9 items-center justify-center rounded-full border border-bbl-border active:bg-bbl-text/5">
-              <MessageCircle className="h-4 w-4" />
-            </Link>
-            <button type="button" aria-label="More" onClick={() => setProfileMenu((v) => !v)} className="flex h-9 w-9 items-center justify-center rounded-full border border-bbl-border active:bg-bbl-text/5">
-              <MoreHorizontal className="h-4 w-4" />
+          <div className="relative mt-3 flex gap-2">
+            <button onClick={handleFollow} disabled={followLoading} className={`h-11 flex-1 rounded-full text-sm font-bold active:scale-95 disabled:opacity-50 ${isFollowing ? 'border border-bbl-border text-bbl-text' : 'bg-bbl-accent text-white'}`}>
+              {followLoading ? 'Please wait...' : isFollowing ? 'Following' : 'Follow'}
             </button>
+            <Link href={'/chat?to=' + profile.id} className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-bbl-border text-sm font-bold"><MessageCircle className="h-4 w-4" />Message</Link>
+            <button type="button" aria-label="More" onClick={() => setProfileMenu((v) => !v)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-bbl-border"><MoreHorizontal className="h-4 w-4" /></button>
             {profileMenu && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setProfileMenu(false)} />
-                <div className="absolute right-0 top-11 z-50 w-48 overflow-hidden rounded-2xl border border-bbl-border bg-bbl-surface shadow-2xl">
-                  <button type="button" onClick={() => void shareProfile()} className="flex min-h-[44px] w-full items-center px-4 text-left text-sm active:bg-bbl-text/5">Share profile</button>
-                  <button type="button" onClick={() => void hideProfile('mute')} className="flex min-h-[44px] w-full items-center px-4 text-left text-sm active:bg-bbl-text/5">Mute @{profile.username}</button>
-                  <button type="button" onClick={() => void hideProfile('block')} className="flex min-h-[44px] w-full items-center px-4 text-left text-sm text-bbl-like active:bg-bbl-text/5">Block @{profile.username}</button>
+                <div className="absolute right-0 top-12 z-50 w-48 overflow-hidden rounded-2xl border border-bbl-border bg-bbl-surface shadow-2xl">
+                  <button type="button" onClick={() => void shareProfile()} className="flex min-h-[44px] w-full items-center px-4 text-left text-sm">Share profile</button>
+                  <button type="button" onClick={() => void hideProfile('mute')} className="flex min-h-[44px] w-full items-center px-4 text-left text-sm">Mute @{profile.username}</button>
+                  <button type="button" onClick={() => void hideProfile('block')} className="flex min-h-[44px] w-full items-center px-4 text-left text-sm text-bbl-like">Block @{profile.username}</button>
                 </div>
               </>
             )}
-          <button
-            onClick={handleFollow}
-            disabled={followLoading}
-            className={`h-9 rounded-full px-4 text-[13px] font-semibold transition active:scale-95 disabled:opacity-50 ${
-              isFollowing
-                ? 'border border-bbl-border text-bbl-text'
-                : 'bg-bbl-accent text-white'
-            }`}
-          >
-            {followLoading ? 'Please wait...' : isFollowing ? 'Following' : 'Follow'}
-          </button>
           </div>
         ) : null}
-      {toast ? <div className="fixed bottom-24 left-1/2 z-[80] -translate-x-1/2 rounded-full bg-bbl-text px-4 py-2 text-sm font-semibold text-bbl-bg">{toast}</div> : null}
-      </div>
-
-      <div className="px-3 pb-2">
-        <h2 className="text-lg font-bold">{displayName}</h2>
-        <p className="text-bbl-muted text-[13px] mb-1.5">@{profile.username}</p>
-
-        {profile.bio && (
-          <p className="text-[14px] text-bbl-text mb-2 whitespace-pre-wrap">{profile.bio}</p>
-        )}
-
-        <div className="flex items-center gap-3 text-[12px] text-bbl-muted mb-2 flex-wrap">
-          {profile.location && (<div className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {profile.location}</div>)}
-          {profile.website && (<a href={profile.website} target="_blank" rel="noopener noreferrer nofollow" onClick={(e) => e.stopPropagation()} className="flex items-center gap-1 text-bbl-accent hover:underline min-w-0"><LinkIcon className="h-4 w-4 shrink-0" /> <span className="truncate">{profile.website.replace(/^https?:\/\//i, '').replace(/\/$/, '')}</span></a>)}
-          
-          {(profile as any).created_at && (<div className="flex items-center gap-1"><Calendar className="h-4 w-4" /> Joined {new Date((profile as any).created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</div>)}
-        </div>
-
-        <div className="flex gap-4 text-sm">
-          <Link href={`/users/${profile.username}/following`} className="">
-            <span className="font-bold text-bbl-text">{followingCount}</span> <span className="text-bbl-muted">Following</span>
-          </Link>
-          <Link href={`/users/${profile.username}/followers`} className="">
-            <span className="font-bold text-bbl-text">{followersCount}</span> <span className="text-bbl-muted">Followers</span>
-          </Link>
-        </div>
-
+        {toast ? <div className="fixed bottom-24 left-1/2 z-[80] -translate-x-1/2 rounded-full bg-bbl-text px-4 py-2 text-sm font-semibold text-bbl-bg">{toast}</div> : null}
         {error ? <p className="mt-3 text-sm text-bbl-like">{error}</p> : null}
       </div>
 
-      <div className="sticky top-12 z-20 flex border-b border-bbl-border bg-bbl-bg/95 backdrop-blur-md mt-2">
+      <div className="sticky top-12 z-20 mt-2 flex border-b border-bbl-border bg-bbl-bg/95 backdrop-blur-md">
         <button onClick={() => setActiveTab('posts')} className={tabButtonClass('posts')}>Posts</button>
         <button onClick={() => setActiveTab('replies')} className={tabButtonClass('replies')}>Replies</button>
+        <button onClick={() => setActiveTab('media')} className={tabButtonClass('media')}>Media</button>
         <button onClick={() => setActiveTab('likes')} className={tabButtonClass('likes')}>Likes</button>
         {isOwnProfile && <button onClick={() => setActiveTab('bookmarks')} className={tabButtonClass('bookmarks')}>Bookmarks</button>}
       </div>
 
       <div className="divide-y divide-bbl-border">
+        {activeTab === 'media' && (
+          <div className="grid grid-cols-3 gap-0.5">
+            {posts.filter((p: any) => !p.__repost && (p.image_urls?.[0] || p.image_url)).map((p: any) => (
+              <Link key={p.id} href={'/post/' + p.id} className="block aspect-square bg-bbl-text/5">
+                <img src={p.image_urls?.[0] || p.image_url} alt="Post media" loading="lazy" className="h-full w-full object-cover" />
+              </Link>
+            ))}
+          </div>
+        )}
         {activeTab === 'posts' && (
           loadingPosts && posts.length === 0 ? (
             <div className="flex justify-center py-10">
