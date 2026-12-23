@@ -26,6 +26,17 @@ function orderPinned<T extends { id: string }>(list: T[], pinnedId: string | nul
   return hit ? [hit, ...list.filter((p) => p.id !== pinnedId)] : list;
 }
 
+// Last seen profiles, shown at once on return while fresh data loads.
+type Snapshot = {
+  profile: Profile;
+  posts: Post[];
+  followers: number;
+  following: number;
+  isFollowing: boolean;
+  viewerId: string | null;
+};
+const snapshots = new Map<string, Snapshot>();
+
 export default function PublicProfilePage() {
   const params = useParams();
   const router = useRouter();
@@ -36,8 +47,10 @@ export default function PublicProfilePage() {
       : '';
 
   const supabase = getSupabaseClient();
+  const cacheKey = username.toLowerCase();
+  const snap = snapshots.get(cacheKey);
 
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(snap?.profile ?? null);
   const [editOpen, setEditOpen] = useState(false);
 
   const [pinnedId, setPinnedId] = useState<string | null>(null);
@@ -61,15 +74,15 @@ export default function PublicProfilePage() {
       window.removeEventListener('pin-changed', loadPinned);
     };
   }, [supabase, profile?.id]);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(snap?.viewerId ?? null);
   const { profile: authProfile } = useAuth();
-  const [initialFollowing, setInitialFollowing] = useState(false);
-  const [followersCount, setFollowersCount] = useState(0);
-  const [followingCount, setFollowingCount] = useState(0);
+  const [initialFollowing, setInitialFollowing] = useState(snap?.isFollowing ?? false);
+  const [followersCount, setFollowersCount] = useState(snap?.followers ?? 0);
+  const [followingCount, setFollowingCount] = useState(snap?.following ?? 0);
 
   const [activeTab, setActiveTab] = useState<TabKey>('posts');
 
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<Post[]>(snap?.posts ?? []);
   const quotedMapAll = useQuotedMap(supabase, posts);
   const [replies, setReplies] = useState<CommentWithProfile[]>([]);
   const [likedPosts, setLikedPosts] = useState<Post[]>([]);
@@ -85,8 +98,8 @@ export default function PublicProfilePage() {
   const [loadingLikes, setLoadingLikes] = useState(false);
   const [loadingBookmarks, setLoadingBookmarks] = useState(false);
 
-  const [loading, setLoading] = useState(true);
-  const [loadingPosts, setLoadingPosts] = useState(true);
+  const [loading, setLoading] = useState(!snap);
+  const [loadingPosts, setLoadingPosts] = useState(!snap);
   const [error, setError] = useState('');
 
   const hydratePosts = useCallback(async (ids: string[], viewerId: string | null): Promise<Post[]> => {
@@ -145,16 +158,18 @@ export default function PublicProfilePage() {
     const ids = (data ?? []).map((p: { id: string }) => p.id);
     const hydrated = await hydratePosts(ids, viewerId);
     try {
-      const linkRes: any = ids.length
-        ? await supabase.from('posts').select('id, quoted_post_id').in('id', ids).not('quoted_post_id', 'is', null)
-        : { data: [] };
-      const repRes: any = await supabase
-        .from('reposts')
-        .select('post_id, created_at')
-        .eq('user_id', profileId)
-        .is('quote_content', null)
-        .order('created_at', { ascending: false })
-        .limit(50);
+      const [linkRes, repRes]: any[] = await Promise.all([
+        ids.length
+          ? supabase.from('posts').select('id, quoted_post_id').in('id', ids).not('quoted_post_id', 'is', null)
+          : Promise.resolve({ data: [] }),
+        supabase
+          .from('reposts')
+          .select('post_id, created_at')
+          .eq('user_id', profileId)
+          .is('quote_content', null)
+          .order('created_at', { ascending: false })
+          .limit(50),
+      ]);
       const links = (linkRes.data ?? []) as { id: string; quoted_post_id: string }[];
       const reps = (repRes.data ?? []) as { post_id: string; created_at: string }[];
       const extraIds = Array.from(new Set([...links.map((l) => l.quoted_post_id), ...reps.map((r) => r.post_id)]));
@@ -241,8 +256,9 @@ export default function PublicProfilePage() {
     }
 
     async function loadProfile() {
-      setLoading(true);
-      setLoadingPosts(true);
+      const cached = snapshots.get(username.toLowerCase());
+      setLoading(!cached);
+      setLoadingPosts(!cached);
       setError('');
 
       const { data: { user } } = await supabase.auth.getUser();
@@ -261,6 +277,7 @@ export default function PublicProfilePage() {
       }
 
       if (!data) {
+        snapshots.delete(username.toLowerCase());
         setError('Profile not found.');
         setLoading(false);
         return;
@@ -269,31 +286,27 @@ export default function PublicProfilePage() {
       const profileData = data as Profile;
       setProfile(profileData);
 
-      const { count: followers } = await supabase
-        .from('follows')
-        .select('*', { count: 'exact', head: true })
-        .eq('following_id', profileData.id);
+      // Start the posts now and load the counts alongside them.
+      void fetchUserPosts(profileData.id, user?.id ?? null).finally(() => setLoadingPosts(false));
 
-      const { count: following } = await supabase
-        .from('follows')
-        .select('*', { count: 'exact', head: true })
-        .eq('follower_id', profileData.id);
+      const [followersRes, followingRes, followRes] = await Promise.all([
+        supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', profileData.id),
+        supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', profileData.id),
+        user && user.id !== profileData.id
+          ? supabase
+              .from('follows')
+              .select('id')
+              .eq('follower_id', user.id)
+              .eq('following_id', profileData.id)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
 
-      setFollowersCount(followers ?? 0);
-      setFollowingCount(following ?? 0);
-
-      if (user && user.id !== profileData.id) {
-        const { data: followData } = await supabase
-          .from('follows')
-          .select('id')
-          .eq('follower_id', user.id)
-          .eq('following_id', profileData.id)
-          .maybeSingle();
-        setInitialFollowing(!!followData);
-      }
+      setFollowersCount(followersRes.count ?? 0);
+      setFollowingCount(followingRes.count ?? 0);
+      setInitialFollowing(!!followRes.data);
 
       setLoading(false);
-      void fetchUserPosts(profileData.id, user?.id ?? null).finally(() => setLoadingPosts(false));
     }
 
     loadProfile();
@@ -337,6 +350,18 @@ export default function PublicProfilePage() {
       }
     },
   });
+
+  useEffect(() => {
+    if (loading || loadingPosts || !profile || profile.username?.toLowerCase() !== cacheKey) return;
+    snapshots.set(cacheKey, {
+      profile,
+      posts,
+      followers: followersCount,
+      following: followingCount,
+      isFollowing,
+      viewerId: currentUserId,
+    });
+  }, [loading, loadingPosts, profile, posts, followersCount, followingCount, isFollowing, currentUserId, cacheKey]);
 
   const [followsMe, setFollowsMe] = useState(false);
   const [mutuals, setMutuals] = useState<{ total: number; list: any[] }>({ total: 0, list: [] });

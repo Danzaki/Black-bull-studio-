@@ -39,25 +39,41 @@ function toRecentUser(u: ListedUser): RecentUser {
   };
 }
 
+// The last search, so it is still there after opening a result and coming back.
+const last = {
+  term: '',
+  tab: 'people' as Tab,
+  me: null as string | null,
+  users: [] as ListedUser[],
+  following: new Set<string>(),
+  posts: [] as Post[],
+};
+
 function SearchPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = useMemo(() => getSupabaseClient(), []);
 
-  const [input, setInput] = useState(searchParams.get('q') ?? '');
-  const [term, setTerm] = useState((searchParams.get('q') ?? '').trim());
+  const [input, setInput] = useState(searchParams.get('q') ?? last.term);
+  const [term, setTerm] = useState((searchParams.get('q') ?? last.term).trim());
   const [focused, setFocused] = useState(false);
-  const [tab, setTab] = useState<Tab>(searchParams.get('tab') === 'posts' ? 'posts' : 'people');
+  const [tab, setTab] = useState<Tab>(
+    searchParams.get('tab') === 'posts' ? 'posts' : searchParams.get('q') ? 'people' : last.tab,
+  );
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [users, setUsers] = useState<ListedUser[]>([]);
-  const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(last.me);
+  const [users, setUsers] = useState<ListedUser[]>(last.users);
+  const [followingIds, setFollowingIds] = useState<Set<string>>(last.following);
+  const [posts, setPosts] = useState<Post[]>(last.posts);
   const [loading, setLoading] = useState(false);
 
   const [recentQueries, setRecentQueries] = useState<string[]>([]);
   const [recentUsers, setRecentUsers] = useState<RecentUser[]>([]);
+
+  useEffect(() => {
+    last.tab = tab;
+  }, [tab]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const requestId = useRef(0);
@@ -77,13 +93,14 @@ function SearchPageInner() {
   useEffect(() => {
     const mine = ++requestId.current;
     if (!term) {
+      last.term = '';
       setUsers([]);
       setPosts([]);
       setLoading(false);
       return;
     }
 
-    setLoading(true);
+    setLoading(term !== last.term);
     const q = safeTerm(term);
 
     (async () => {
@@ -131,6 +148,7 @@ function SearchPageInner() {
       setPosts(foundPosts);
       setFollowingIds(following);
       setLoading(false);
+      Object.assign(last, { term, me, users: foundUsers, following, posts: foundPosts });
     })();
   }, [term, reloadKey, supabase]);
 
