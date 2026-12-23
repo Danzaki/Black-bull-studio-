@@ -62,6 +62,25 @@ export function RepostMenu({
     });
   }
 
+  // Add or remove my "You reposted" card at once, like X.
+  async function syncRepostCard(add: boolean) {
+    const { data: me } = add
+      ? await supabase.from('profiles').select('id, username, display_name, avatar_url, verified').eq('id', currentUserId).maybeSingle()
+      : { data: null };
+    queryClient.setQueriesData({ queryKey: ['feed'] }, (old: any) => {
+      if (!old?.pages) return old;
+      const source = old.pages.flatMap((pg: any) => pg.items).find((it: any) => it.post.id === postId && it.kind !== 'promo');
+      const pages = old.pages.map((pg: any, i: number) => {
+        const items = pg.items.filter((it: any) => !(it.kind === 'repost' && it.post.id === postId && it.repostedBy?.id === currentUserId));
+        if (add && i === 0 && source && me) {
+          items.unshift({ sortKey: new Date().toISOString(), kind: 'repost', post: source.post, repostedBy: me });
+        }
+        return { ...pg, items };
+      });
+      return { ...old, pages };
+    });
+  }
+
   useEffect(() => {
     if (initial) {
       setReposted(initial.reposted);
@@ -134,7 +153,7 @@ export function RepostMenu({
           .is('quote_content', null);
 
     busy.current = false;
-    if (!error) void queryClient.invalidateQueries({ queryKey: ["feed"] });
+    if (!error) void syncRepostCard(next);
     if (error) {
       setReposted(!next);
       setCount((c) => Math.max(0, c + (next ? -1 : 1)));
