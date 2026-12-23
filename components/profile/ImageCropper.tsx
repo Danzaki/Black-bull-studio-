@@ -7,7 +7,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 
 export type CropKind = 'avatar' | 'cover';
 
-const OUT = { avatar: { w: 512, h: 512 }, cover: { w: 1500, h: 500 } } as const;
+const OUT = { avatar: { w: 512, h: 512 }, cover: { w: 1500, h: 750 } } as const;
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -85,7 +85,7 @@ export default function ImageCropper({
           zoom={zoom}
           minZoom={1}
           maxZoom={4}
-          aspect={round ? 1 : 3}
+          aspect={round ? 1 : 2}
           cropShape={round ? 'round' : 'rect'}
           showGrid={!round}
           onCropChange={setCrop}
