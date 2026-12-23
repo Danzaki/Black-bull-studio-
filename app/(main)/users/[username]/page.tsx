@@ -84,6 +84,7 @@ export default function PublicProfilePage() {
   const [loadingBookmarks, setLoadingBookmarks] = useState(false);
 
   const [loading, setLoading] = useState(true);
+  const [loadingPosts, setLoadingPosts] = useState(true);
   const [error, setError] = useState('');
 
   const hydratePosts = useCallback(async (ids: string[], viewerId: string | null): Promise<Post[]> => {
@@ -239,6 +240,7 @@ export default function PublicProfilePage() {
 
     async function loadProfile() {
       setLoading(true);
+      setLoadingPosts(true);
       setError('');
 
       const { data: { user } } = await supabase.auth.getUser();
@@ -289,7 +291,7 @@ export default function PublicProfilePage() {
       }
 
       setLoading(false);
-      void fetchUserPosts(profileData.id, user?.id ?? null);
+      void fetchUserPosts(profileData.id, user?.id ?? null).finally(() => setLoadingPosts(false));
     }
 
     loadProfile();
@@ -588,7 +590,11 @@ export default function PublicProfilePage() {
 
       <div className="divide-y divide-bbl-border">
         {activeTab === 'posts' && (
-          posts.length === 0 ? (
+          loadingPosts && posts.length === 0 ? (
+            <div className="flex justify-center py-10">
+              <div className="h-6 w-6 animate-spin rounded-full border-2 border-bbl-accent border-t-transparent" />
+            </div>
+          ) : posts.length === 0 ? (
             <EmptyState
               icon={<FileText className="h-7 w-7" />}
               title="No posts yet"

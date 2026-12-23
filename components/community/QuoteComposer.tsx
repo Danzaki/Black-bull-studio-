@@ -4,6 +4,7 @@ import { publish } from '@/lib/publish';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { getSupabaseClient } from '@/lib/supabaseClient';
 import type { Post } from '@/types/community';
 import { VerifiedBadge } from './icons';
@@ -20,6 +21,7 @@ export function QuoteComposer({ post, supabase, currentUserId, onClose, onPosted
   onPosted?: () => void;
 }) {
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
@@ -59,7 +61,7 @@ export function QuoteComposer({ post, supabase, currentUserId, onClose, onPosted
     const text = content.trim();
     if (!currentUserId || submitting) return;
     setSubmitting(true);
-    const { error } = await publish({ kind: 'post', text, quotedPostId: post.id });
+    const { data, error } = await publish({ kind: 'post', text, quotedPostId: post.id });
     if (error) { showToast(error.message?.includes('posting too fast') ? 'You are posting too fast. Please slow down.' : error.message); setSubmitting(false); return; }
     try { navigator.vibrate?.(10); } catch {}
     if (post.user_id && post.user_id !== currentUserId) {
@@ -76,7 +78,16 @@ export function QuoteComposer({ post, supabase, currentUserId, onClose, onPosted
         } catch {}
       })();
     }
-    onPosted?.();
+    if (data) {
+      const mine: any = { likes_count: 0, comments_count: 0, user_has_liked: false, views_count: 0, ...data, profiles: me };
+      queryClient.setQueriesData({ queryKey: ['feed'] }, (old: any) => {
+        if (!old?.pages?.length) return old;
+        const item = { sortKey: mine.created_at, kind: 'quote', post: mine, quotedPost: post };
+        const pages = old.pages.map((pg: any, i: number) => (i === 0 ? { ...pg, items: [item, ...pg.items] } : pg));
+        return { ...old, pages };
+      });
+    }
+    if (window.location.pathname !== '/community') onPosted?.();
     setSubmitting(false);
     close();
   }
