@@ -431,7 +431,7 @@ function PostCardInner({
         <div className="min-w-0 flex-1 max-w-full pt-0.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1 min-w-0 flex-nowrap leading-tight">
-              <Link href={`/users/${username}`} className="font-bold text-[15px] text-bbl-text truncate">{displayName}</Link>
+              <Link href={`/users/${username}`} className="font-bold text-[15px] text-bbl-text truncate shrink-0 max-w-[60%]">{displayName}</Link>
               {profile?.verified && <VerifiedBadge size={14} />}
               <Link href={`/users/${username}`} className="text-[14px] text-bbl-muted truncate">@{username}</Link>
               <span className="text-[13px] text-bbl-muted">·</span>

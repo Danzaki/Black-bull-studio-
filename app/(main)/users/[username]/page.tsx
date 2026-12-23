@@ -16,6 +16,8 @@ import EmptyState from '@/components/ui/EmptyState';
 import { FileText } from 'lucide-react';
 import EditProfileModal from '@/components/profile/EditProfileModal';
 
+import { VerifiedBadge } from '@/components/community/icons';
+
 type TabKey = 'posts' | 'replies' | 'media' | 'likes' | 'bookmarks';
 
 function orderPinned<T extends { id: string }>(list: T[], pinnedId: string | null): T[] {
@@ -518,7 +520,7 @@ export default function PublicProfilePage() {
       </div>
 
       <div className="px-4 pt-2.5">
-        <h2 className="text-[22px] font-extrabold leading-tight">{displayName}</h2>
+        <h2 className="text-[22px] font-extrabold leading-tight">{displayName} {(profile as any).verified && <span className="inline-block align-middle"><VerifiedBadge size={18} /></span>}</h2>
         <p className="text-sm text-bbl-muted">
           @{profile.username}
           {followsMe && <span className="ml-2 rounded bg-bbl-text/10 px-1.5 py-0.5 text-xs">Follows you</span>}
@@ -550,7 +552,7 @@ export default function PublicProfilePage() {
         ) : currentUserId ? (
           <div className="relative mt-3 flex gap-2">
             <button onClick={handleFollow} disabled={followLoading} className={`h-11 flex-1 rounded-full text-sm font-bold active:scale-95 disabled:opacity-50 ${isFollowing ? 'border border-bbl-border text-bbl-text' : 'bg-bbl-accent text-white'}`}>
-              {followLoading ? 'Please wait...' : isFollowing ? 'Following' : 'Follow'}
+              {followLoading ? 'Please wait...' : isFollowing ? 'Following' : followsMe ? 'Follow back' : 'Follow'}
             </button>
             <Link href={'/chat?to=' + profile.id} className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-bbl-border text-sm font-bold"><MessageCircle className="h-4 w-4" />Message</Link>
             <button type="button" aria-label="More" onClick={() => setProfileMenu((v) => !v)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-bbl-border"><MoreHorizontal className="h-4 w-4" /></button>
