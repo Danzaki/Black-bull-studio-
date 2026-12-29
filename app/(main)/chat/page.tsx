@@ -6,11 +6,12 @@ import { useConversations } from '@/hooks/useConversations';
 import { enqueueAction, getQueuedMessages, removeQueuedAction } from '@/lib/offlineQueue';
 import FollowBackButton from '@/components/chat/FollowBackButton';
 import ImageLightbox from '@/components/ImageLightbox';
+import { VoiceButton, VoicePlayer } from '@/components/chat/Voice';
 
 import { Suspense, useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { getSupabaseClient } from '@/lib/supabaseClient';
-import { Search, Settings, MailPlus, MessageSquare, User, ArrowLeft, Send, ImagePlus } from 'lucide-react';
+import { Search, Settings, MailPlus, MessageSquare, User, ArrowLeft, Send, Plus } from 'lucide-react';
 import { RowListSkeleton } from '@/components/ui/Skeletons';
 
 interface ProfileResult {
@@ -365,6 +366,8 @@ function ChatInner() {
     if (error) {
       setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, deleted_at: null } : x)));
       notify("Couldn't delete the message");
+    } else if (m.attachment_type === 'audio' && m.attachment_url) {
+      await supabase.storage.from('chat-voice').remove([m.attachment_url]);
     }
   }
 
@@ -467,6 +470,39 @@ function ChatInner() {
     void loadConversations(currentUserId);
   }
 
+  async function handleSendVoice(blob: Blob) {
+    if (!activeUser || !currentUserId) return;
+    const receiverId = activeUser.id;
+    const ext = blob.type === 'audio/mp4' ? 'm4a' : 'webm';
+    const path = `${currentUserId}/${receiverId}/${Date.now()}.${ext}`;
+    const { error: uploadError } = await supabase.storage
+      .from('chat-voice')
+      .upload(path, blob, { contentType: blob.type });
+    if (uploadError) {
+      notify("Couldn't send the voice message");
+      return;
+    }
+    const { error } = await supabase.from('direct_messages').insert({
+      sender_id: currentUserId,
+      receiver_id: receiverId,
+      content: '',
+      attachment_url: path,
+      attachment_type: 'audio',
+    });
+    if (error) {
+      notify("Couldn't send the voice message");
+      return;
+    }
+    void loadConversations(currentUserId);
+    await supabase.from('notifications').insert({
+      user_id: receiverId,
+      actor_id: currentUserId,
+      type: 'message',
+      post_id: null,
+      read: false,
+    });
+  }
+
   return (
     <>
       <div className="w-full min-h-screen bg-bbl-bg text-bbl-text pb-20 flex flex-col">
@@ -521,11 +557,13 @@ function ChatInner() {
                   const isMe = msg.sender_id === currentUserId;
                   return (
                     <div key={msg.id} className={`flex flex-col mb-0.5 ${isMe ? 'items-end' : 'items-start'}`}>
-                      <div {...pressProps(msg, isMe)} className={`max-w-[80%] px-3 py-1.5 rounded-[16px] text-[14px] leading-[19px] ${
-                        isMe ? 'bg-bbl-accent text-black font-medium rounded-br-[4px]' : 'bg-bbl-text/[0.05] text-bbl-text rounded-bl-[4px]'
+                      <div {...pressProps(msg, isMe)} className={`whitespace-pre-wrap break-words text-[15px] leading-[23px] text-bbl-text ${
+                        isMe ? 'max-w-[85%] rounded-[20px] bg-bbl-surface px-4 py-2.5' : 'max-w-[92%] px-1 py-1.5'
                       }`}>
                         {msg.deleted_at ? (
                           <span className="italic opacity-70">This message was deleted</span>
+                        ) : msg.attachment_type === 'audio' && msg.attachment_url ? (
+                          <VoicePlayer path={msg.attachment_url} />
                         ) : msg.attachment_url ? (
                           <button type="button" onClick={() => setLightbox(msg.attachment_url as string)} className="block -mx-3 -my-1.5 active:opacity-80"><img src={msg.attachment_url} alt="attachment" loading="lazy" className="max-h-72 w-[240px] rounded-[16px] object-cover" /></button>
                         ) : (
@@ -559,31 +597,32 @@ function ChatInner() {
               <div ref={bottomRef} className="h-1 scroll-mb-32" />
             </div>
 
-            <form onSubmit={handleSendMessage} className="px-2.5 py-2 border-t border-bbl-border bg-bbl-bg sticky bottom-12 flex items-center gap-2">
-              <label className="p-2 cursor-pointer hover:bg-bbl-text/5 rounded-full transition shrink-0">
-                <ImagePlus className="h-4 w-4 text-bbl-muted" />
-                <input
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={(e) => e.target.files?.[0] && handleSendImage(e.target.files[0])}
+            <form onSubmit={handleSendMessage} className="sticky bottom-12 bg-bbl-bg px-2.5 pb-2 pt-1">
+              <div className="rounded-[24px] border border-bbl-border bg-bbl-surface px-3 py-2">
+                <textarea
+                  value={newMessage}
+                  onChange={(e) => {
+                    setNewMessage(e.target.value);
+                    handleTyping();
+                  }}
+                  rows={Math.min(5, newMessage.split('\n').length)}
+                  placeholder="Message"
+                  className="block w-full resize-none bg-transparent px-1 py-1 text-base text-bbl-text placeholder:text-bbl-muted outline-none"
                 />
-              </label>
-              <input
-                type="text"
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                onKeyDown={handleTyping}
-                placeholder="Start a new message"
-                className="flex-1 bg-bbl-surface border border-bbl-border rounded-full px-3.5 py-1.5 text-base text-bbl-text placeholder:text-bbl-muted outline-none focus:border-bbl-accent"
-              />
-              <button
-                type="submit"
-                disabled={!newMessage.trim() || sending}
-                className="p-2 bg-bbl-accent text-black rounded-full hover:opacity-90 disabled:opacity-50 transition"
-              >
-                <Send className="h-4 w-4" />
-              </button>
+                <div className="mt-1 flex items-center justify-between">
+                  <label aria-label="Add photo" className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-bbl-border">
+                    <Plus className="h-4 w-4 text-bbl-muted" />
+                    <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && handleSendImage(e.target.files[0])} />
+                  </label>
+                  {newMessage.trim() ? (
+                    <button type="submit" disabled={sending} aria-label="Send" className="flex h-9 w-9 items-center justify-center rounded-full bg-bbl-accent text-black">
+                      <Send className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <VoiceButton key={activeUser.id} onDone={(b) => void handleSendVoice(b)} />
+                  )}
+                </div>
+              </div>
             </form>
           </div>
         ) : (
