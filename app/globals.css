@@ -106,11 +106,11 @@ html, body { overscroll-behavior-y: contain; }
 
 /* ===== BBL dark theme ===== */
 html[data-theme="dark"] {
-  --bbl-bg: 12 10 9;
-  --bbl-surface: 28 25 23;
-  --bbl-border: 52 47 43;
-  --bbl-text: 245 245 244;
-  --bbl-muted: 168 162 158;
+  --bbl-bg: 0 0 0;
+  --bbl-surface: 22 24 28;
+  --bbl-border: 47 51 54;
+  --bbl-text: 231 233 234;
+  --bbl-muted: 113 118 123;
   --bbl-accent: 249 115 22;
   --bbl-like: 244 63 94;
   color-scheme: dark;
