@@ -199,7 +199,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
       </div>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden border-t border-bbl-border bg-bbl-bg/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden border-t border-bbl-border bg-bbl-bg pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150">
         <div className="mx-auto flex max-w-md items-center">
           {NAV.map((item) => {
             const Icon = item.icon;
