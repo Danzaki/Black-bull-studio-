@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.blackbull.studio",
+        "sha256_cert_fingerprints": ["92:D8:EF:A1:2C:48:03:7F:4D:67:E0:5D:7A:7A:BA:85:77:93:34:C2:F3:93:4F:28:AE:94:E7:09:B0:F9:FA:8A"]
+      }
+    }]
