@@ -37,7 +37,7 @@ function Tile({
       onClick={onClick}
       disabled={disabled}
       className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3.5 text-[12px] font-bold transition active:scale-95 disabled:opacity-50 ${
-        accent ? 'bg-bbl-accent text-black' : 'border border-bbl-border bg-white text-bbl-text'
+        accent ? 'bg-bbl-accent text-black' : 'border border-bbl-border bg-bbl-surface text-bbl-text'
       }`}
     >
       {icon}
@@ -249,7 +249,7 @@ export function PostMenuSheet({
       >
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-black/20" />
 
-        <div className="mx-4 mt-3 flex items-center gap-3 rounded-2xl border border-bbl-border bg-white p-3">
+        <div className="mx-4 mt-3 flex items-center gap-3 rounded-2xl border border-bbl-border bg-bbl-surface p-3">
           {post.image_url && <img src={post.image_url} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />}
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-bold text-bbl-text">
@@ -268,7 +268,7 @@ export function PostMenuSheet({
                 type="button"
                 disabled={busy}
                 onClick={() => sendReport(r)}
-                className="w-full rounded-2xl border border-bbl-border bg-white py-3 text-sm font-semibold text-bbl-text disabled:opacity-50"
+                className="w-full rounded-2xl border border-bbl-border bg-bbl-surface py-3 text-sm font-semibold text-bbl-text disabled:opacity-50"
               >
                 {r}
               </button>
@@ -282,7 +282,7 @@ export function PostMenuSheet({
             <div className="mx-4 mt-3 grid grid-cols-3 gap-2">{tiles}</div>
 
             {isOwner && !isQuote && showStats && (
-              <div className="mx-4 mt-3 grid grid-cols-4 gap-2 rounded-2xl border border-bbl-border bg-white p-3 text-center">
+              <div className="mx-4 mt-3 grid grid-cols-4 gap-2 rounded-2xl border border-bbl-border bg-bbl-surface p-3 text-center">
                 {statItems.map((s) => (
                   <div key={s.key} className="text-bbl-muted">
                     {s.icon}
