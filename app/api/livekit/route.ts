@@ -33,21 +33,24 @@ export async function POST(req: Request) {
     if (action === 'end') {
       await supabase.from('spaces').update({ ended_at: new Date().toISOString() }).eq('id', spaceId);
       await rooms.deleteRoom(spaceId).catch(() => {});
+    } else if (action === 'remove') {
+      await rooms.removeParticipant(spaceId, identity);
     } else {
       await rooms.updateParticipant(spaceId, identity, {
-        permission: { canPublish: action === 'speak', canSubscribe: true, canPublishData: false, canUpdateMetadata: true },
+        permission: { canPublish: action === 'speak', canSubscribe: true, canPublishData: true, canUpdateMetadata: true },
       });
     }
     return NextResponse.json({ ok: true });
   }
 
   if (space.ended_at) return fail(410);
-  const { data: profile } = await supabase.from('profiles').select('username, display_name').eq('id', user.id).maybeSingle();
+  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
   const token = new AccessToken(key, secret, {
     identity: user.id,
     name: profile?.display_name || profile?.username || 'User',
     ttl: '4h',
+    metadata: profile?.avatar_url || '',
   });
-  token.addGrant({ roomJoin: true, room: spaceId, canPublish: isHost, canSubscribe: true, canPublishData: false, canUpdateOwnMetadata: true });
+  token.addGrant({ roomJoin: true, room: spaceId, canPublish: isHost, canSubscribe: true, canPublishData: true, canUpdateOwnMetadata: true });
   return NextResponse.json({ url, token: await token.toJwt(), isHost, hostId: space.host_id });
 }

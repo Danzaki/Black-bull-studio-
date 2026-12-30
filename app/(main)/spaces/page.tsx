@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Room, RoomEvent, Track, type Participant, type RemoteTrack } from 'livekit-client';
-import { Hand, Mic, MicOff } from 'lucide-react';
+import { Heart, Mic, MicOff, Share2 } from 'lucide-react';
 import { getSupabaseClient } from '@/lib/supabaseClient';
 import { notify } from '@/lib/notify';
 
@@ -23,6 +23,8 @@ export default function SpacesPage() {
   const [title, setTitle] = useState('');
   const [space, setSpace] = useState<Space | null>(null);
   const [isHost, setIsHost] = useState(false);
+  const [hostId, setHostId] = useState('');
+  const [hearts, setHearts] = useState<number[]>([]);
   const [blocked, setBlocked] = useState(false);
   const [, setTick] = useState(0);
   const roomRef = useRef<Room | null>(null);
@@ -36,6 +38,11 @@ export default function SpacesPage() {
 
   useEffect(() => {
     void load();
+    // A shared link opens its space directly.
+    const id = new URLSearchParams(window.location.search).get('s');
+    if (id)
+      void supabase.from('spaces').select('id, title').eq('id', id).is('ended_at', null).maybeSingle()
+        .then(({ data }: { data: Space | null }) => data && join(data));
     return () => void roomRef.current?.disconnect();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -44,6 +51,23 @@ export default function SpacesPage() {
     roomRef.current = null;
     setSpace(null);
     void load();
+  }
+
+  function heart() {
+    const id = Date.now() + Math.random();
+    setHearts((h) => [...h.slice(-8), id]);
+    setTimeout(() => setHearts((h) => h.filter((x) => x !== id)), 1500);
+  }
+
+  async function share() {
+    const url = `${window.location.origin}/spaces?s=${space?.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: space?.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        notify('Link copied');
+      }
+    } catch {}
   }
 
   async function join(s: Space) {
@@ -61,21 +85,23 @@ export default function SpacesPage() {
     });
     room.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => track.detach().forEach((el) => el.remove()));
     room.on(RoomEvent.AudioPlaybackStatusChanged, () => setBlocked(!room.canPlaybackAudio));
+    room.on(RoomEvent.DataReceived, () => heart());
     room.on(RoomEvent.Disconnected, () => {
       if (roomRef.current === room) leave();
     });
     try {
       const res = await api({ spaceId: s.id });
-      if (!res.ok) throw new Error('token');
-      const { url, token, isHost: host } = await res.json();
+      if (!res.ok) throw new Error('server ' + res.status);
+      const { url, token, isHost: host, hostId: owner } = await res.json();
       await room.connect(url, token);
       if (roomRef.current !== room) return void room.disconnect();
       setIsHost(host);
+      setHostId(owner);
       setSpace(s);
       if (host) await room.localParticipant.setMicrophoneEnabled(true).catch(() => notify('Allow microphone access'));
       refresh();
-    } catch {
-      notify("Couldn't join the space");
+    } catch (err) {
+      notify("Couldn't join: " + (err as Error).message);
       if (roomRef.current === room) leave();
     }
   }
@@ -95,7 +121,7 @@ export default function SpacesPage() {
   const canSpeak = !!me?.permissions?.canPublish;
   const handUp = me?.attributes?.hand === '1';
 
-  async function manage(action: 'speak' | 'listen' | 'end', identity?: string) {
+  async function manage(action: 'speak' | 'listen' | 'remove' | 'end', identity?: string) {
     if (!space) return;
     const res = await api({ spaceId: space.id, action, identity });
     if (!res.ok) notify('Action failed');
@@ -117,42 +143,65 @@ export default function SpacesPage() {
       ))}
 
       {space && (
-        <div className="fixed inset-0 z-[60] flex flex-col bg-bbl-bg">
-          <div className="flex items-center justify-between border-b border-bbl-border p-4">
-            <h2 className="truncate font-bold">{space.title}</h2>
-            <button type="button" onClick={() => (isHost ? void manage('end') : leave())} className="rounded-full bg-red-600 px-4 py-1.5 text-sm font-bold text-white">
-              {isHost ? 'End' : 'Leave'}
-            </button>
+        <div className="fixed inset-0 z-[60] flex flex-col bg-black text-white">
+          <div className="flex items-center justify-end gap-4 px-5 pt-4">
+            <button type="button" aria-label="Share" onClick={() => void share()}><Share2 className="h-5 w-5" /></button>
+            {isHost && <button type="button" onClick={() => void manage('end')} className="font-bold text-red-500">End</button>}
+            <button type="button" onClick={leave} className="font-bold text-red-500">Leave</button>
+          </div>
+          <div className="px-5 py-3">
+            <p className="text-xs font-bold text-violet-400">LIVE · {people.filter((p) => !p.permissions?.canPublish).length} listening</p>
+            <h2 className="text-xl font-bold">{space.title}</h2>
           </div>
           {blocked && (
             <button type="button" onClick={() => void room?.startAudio()} className="bg-bbl-accent p-2 font-bold text-black">Tap to hear</button>
           )}
-          <div className="grid flex-1 grid-cols-3 content-start gap-4 overflow-y-auto p-4">
-            {people.map((p) => (
-              <div key={p.identity} className="flex flex-col items-center gap-1 text-center text-xs">
-                <div className={'flex h-16 w-16 items-center justify-center rounded-full bg-bbl-surface text-xl font-bold ring-2 ' + (p.isSpeaking ? 'ring-bbl-accent' : 'ring-transparent')}>
-                  {(p.name || '?')[0].toUpperCase()}
-                </div>
-                <span className="w-full truncate">{p.name}{p.attributes?.hand === '1' ? ' ✋' : ''}</span>
-                <span className="text-bbl-muted">{p.permissions?.canPublish ? 'Speaker' : 'Listener'}</span>
-                {isHost && p !== me && (
-                  <button type="button" onClick={() => void manage(p.permissions?.canPublish ? 'listen' : 'speak', p.identity)} className="rounded-full border border-bbl-border px-2 py-0.5">
-                    {p.permissions?.canPublish ? 'Remove mic' : 'Let speak'}
-                  </button>
-                )}
-              </div>
-            ))}
+          <div className="grid flex-1 grid-cols-4 content-start gap-x-2 gap-y-5 overflow-y-auto px-3">
+            {[...people]
+              .sort((a, b) => Number(b.identity === hostId) - Number(a.identity === hostId) || Number(!!b.permissions?.canPublish) - Number(!!a.permissions?.canPublish))
+              .map((p) => {
+                const speaker = !!p.permissions?.canPublish;
+                return (
+                  <div key={p.identity} className="flex min-w-0 flex-col items-center text-center text-xs">
+                    <div className={'relative flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800 text-xl font-bold ring-2 ' + (p.isSpeaking ? 'ring-violet-500' : 'ring-transparent')}>
+                      {(p.name || '?')[0].toUpperCase()}
+                      {p.metadata && <img src={p.metadata} alt="" className="absolute inset-0 h-full w-full rounded-full object-cover" />}
+                      {p.attributes?.hand === '1' && <span className="absolute -right-1 -top-1 text-lg">✋</span>}
+                    </div>
+                    <span className="mt-1 w-full truncate font-bold">{p.name}</span>
+                    <span className="flex items-center gap-1 text-zinc-500">
+                      {speaker && !p.isMicrophoneEnabled && <MicOff className="h-3 w-3 text-red-500" />}
+                      {p.identity === hostId ? 'Host' : speaker ? 'Speaker' : 'Listener'}
+                    </span>
+                    {isHost && p !== me && (
+                      <span className="mt-1 flex flex-col gap-1">
+                        <button type="button" onClick={() => void manage(speaker ? 'listen' : 'speak', p.identity)} className="rounded-full border border-zinc-700 px-2">{speaker ? 'Remove mic' : 'Let speak'}</button>
+                        <button type="button" onClick={() => window.confirm(`Remove ${p.name}?`) && void manage('remove', p.identity)} className="text-red-500">Remove</button>
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
           </div>
-          <div className="flex justify-center border-t border-bbl-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-            {canSpeak ? (
-              <button type="button" aria-label="Mute or unmute" onClick={() => void me?.setMicrophoneEnabled(!me.isMicrophoneEnabled).catch(() => notify('Allow microphone access'))} className="flex h-14 w-14 items-center justify-center rounded-full bg-bbl-accent text-black">
-                {me?.isMicrophoneEnabled ? <Mic /> : <MicOff />}
-              </button>
-            ) : (
-              <button type="button" onClick={() => void me?.setAttributes({ hand: handUp ? '' : '1' })} className="flex items-center gap-2 rounded-full border border-bbl-border px-5 py-3 font-bold">
-                <Hand className="h-5 w-5" /> {handUp ? 'Lower hand' : 'Raise hand'}
-              </button>
-            )}
+          <div className="pointer-events-none absolute bottom-28 right-6 flex flex-col-reverse">
+            {hearts.map((h) => <span key={h} className="animate-bounce text-2xl">❤️</span>)}
+          </div>
+          <div className="flex items-center justify-between border-t border-zinc-800 px-8 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+            <div className="flex flex-col items-center gap-1">
+              {canSpeak ? (
+                <button type="button" aria-label="Mute or unmute" onClick={() => void me?.setMicrophoneEnabled(!me.isMicrophoneEnabled).catch(() => notify('Allow microphone access'))} className="flex h-14 w-14 items-center justify-center rounded-full border border-zinc-700">
+                  {me?.isMicrophoneEnabled ? <Mic /> : <MicOff className="text-red-500" />}
+                </button>
+              ) : (
+                <button type="button" aria-label="Request to speak" onClick={() => void me?.setAttributes({ hand: handUp ? '' : '1' })} className={'flex h-14 w-14 items-center justify-center rounded-full border ' + (handUp ? 'border-violet-500 text-violet-400' : 'border-zinc-700')}>
+                  <Mic />
+                </button>
+              )}
+              <span className="text-xs text-zinc-500">{canSpeak ? (me?.isMicrophoneEnabled ? 'Mic on' : 'Mic off') : handUp ? 'Requested' : 'Request'}</span>
+            </div>
+            <button type="button" aria-label="Send a heart" onClick={() => { heart(); void me?.publishData(new Uint8Array([1]), { reliable: false }); }}>
+              <Heart className="h-7 w-7" />
+            </button>
           </div>
         </div>
       )}
