@@ -1,5 +1,6 @@
 'use client';
 
+import SpaceCenter from '@/components/spaces/SpaceCenter';
 import CallCenter from '@/components/chat/CallCenter';
 import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -134,6 +135,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen w-full bg-bbl-bg text-bbl-text flex flex-col [color-scheme:light]">
       <CallCenter />
+      <SpaceCenter />
       <OfflineSync />
       <header className="bb-hide-up sticky top-0 z-50 flex h-12 items-center justify-between border-b border-bbl-border bg-bbl-bg/80 px-3 backdrop-blur-xl backdrop-saturate-150">
         <Link href="/menu" aria-label="Menu" className="flex h-10 w-10 items-center justify-center active:scale-90 transition-transform">
