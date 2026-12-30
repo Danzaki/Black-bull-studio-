@@ -7,12 +7,13 @@ import { enqueueAction, getQueuedMessages, removeQueuedAction } from '@/lib/offl
 import FollowBackButton from '@/components/chat/FollowBackButton';
 import ImageLightbox from '@/components/ImageLightbox';
 import { VoiceButton, VoicePlayer } from '@/components/chat/Voice';
+import { startCall } from '@/components/chat/CallCenter';
 import { ChatImage, chatImagePath } from '@/components/chat/ChatImage';
 
 import { Suspense, useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { getSupabaseClient } from '@/lib/supabaseClient';
-import { Search, Settings, MailPlus, MessageSquare, User, ArrowLeft, Send, Plus } from 'lucide-react';
+import { Search, Settings, MailPlus, MessageSquare, User, ArrowLeft, Send, Plus, Phone } from 'lucide-react';
 import { RowListSkeleton } from '@/components/ui/Skeletons';
 
 interface ProfileResult {
@@ -535,6 +536,9 @@ function ChatInner() {
                 <h2 className="font-bold text-sm truncate">{activeUser.display_name || activeUser.username}</h2>
                 <p className="text-[10px] text-bbl-muted truncate">@{activeUser.username}</p>
               </div>
+              <button type="button" onClick={() => startCall(activeUser.id, activeUser.display_name || activeUser.username || 'User')} aria-label="Voice call" className="rounded-full p-2">
+                <Phone className="h-5 w-5" />
+              </button>
               {currentUserId && !followingIds.has(activeUser.id) && (
                 <FollowBackButton targetId={activeUser.id} currentUserId={currentUserId} />
               )}
