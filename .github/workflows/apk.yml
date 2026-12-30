@@ -13,11 +13,27 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: npm init -y && npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+      - run: sed -i 's/com.blackbull.studio.test/com.blackbull.studio/' capacitor.config.json
       - run: npx cap add android
+      - run: |
+          mkdir -p assets && curl -sfL https://black-bull-studio.vercel.app/icons/512 -o i.png
+          convert i.png -resize 1024x1024 assets/logo.png
+          npm install @capacitor/assets
+          npx capacitor-assets generate --android --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#050505' --splashBackgroundColorDark '#050505'
       - run: sed -i 's|</manifest>|<uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/></manifest>|' android/app/src/main/AndroidManifest.xml
-      - run: cd android && ./gradlew assembleDebug
+      - run: sed -i 's/versionCode 1$/versionCode 10/' android/app/build.gradle && cd android && ./gradlew assembleRelease
+      - env:
+          KS: ${{ secrets.KEYSTORE_B64 }}
+          ALIAS: ${{ secrets.KEY_ALIAS }}
+          SP: ${{ secrets.STORE_PASS }}
+          KP: ${{ secrets.KEY_PASS }}
+        run: |
+          echo "$KS" | base64 -d > k.jks
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk a.apk
+          $BT/apksigner sign --ks k.jks --ks-key-alias "$ALIAS" --ks-pass env:SP --key-pass env:KP --out blackbull.apk a.apk
+          $BT/apksigner verify --print-certs blackbull.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: blackbull-test
-          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
-          
+          name: blackbull
+          path: android-app/blackbull.apk
