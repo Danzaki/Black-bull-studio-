@@ -23,7 +23,7 @@ export default function SpaceCenter() {
   const pathname = usePathname();
   const [live, setLive] = useState<Space | null>(null);
   const [mini, setMini] = useState(false);
-  const [host, setHost] = useState<{ name: string; avatar: string }>({ name: '', avatar: '' });
+  const [preview, setPreview] = useState<{ count: number; faces: { name: string; avatar: string }[] }>({ count: 0, faces: [] });
   const [space, setSpace] = useState<Space | null>(null);
   const [isHost, setIsHost] = useState(false);
   const [hostId, setHostId] = useState('');
@@ -43,18 +43,34 @@ export default function SpaceCenter() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Show what is live on Home.
+  // Show what is live on Home. Spaces with nobody inside are skipped.
   useEffect(() => {
     if (pathname !== '/community' || space) return;
-    const since = new Date(Date.now() - 4 * 3600_000).toISOString();
-    void supabase.from('spaces').select('id, title, host_id').is('ended_at', null).gte('created_at', since)
-      .order('created_at', { ascending: false }).limit(1).maybeSingle()
-      .then(async ({ data }: { data: any }) => {
-        setLive(data);
-        if (!data) return;
-        const { data: p } = await supabase.from('profiles').select('*').eq('id', data.host_id).maybeSingle();
-        setHost({ name: p?.display_name || p?.username || 'Someone', avatar: p?.avatar_url || '' });
-      });
+    let off = false;
+    async function check() {
+      const since = new Date(Date.now() - 4 * 3600_000).toISOString();
+      const { data } = await supabase.from('spaces').select('id, title').is('ended_at', null).gte('created_at', since)
+        .order('created_at', { ascending: false }).limit(5);
+      for (const s of (data ?? []) as Space[]) {
+        const res = await api({ spaceId: s.id, action: 'peek' }).catch(() => null);
+        if (!res?.ok) continue;
+        const info = await res.json();
+        if (off) return;
+        if (info.count > 0) {
+          setPreview(info);
+          setLive(s);
+          return;
+        }
+      }
+      if (!off) setLive(null);
+    }
+    setLive(null);
+    void check();
+    const t = setInterval(() => void check(), 30000);
+    return () => {
+      off = true;
+      clearInterval(t);
+    };
   }, [pathname, space]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function leave() {
@@ -137,8 +153,8 @@ export default function SpaceCenter() {
       {(space ? mini : live && pathname === '/community') && (
         <div className={'fixed inset-x-3 z-[55] flex items-center gap-3 rounded-full bg-violet-950 py-1.5 pl-2 pr-4 text-white shadow-lg ' + (pathname === '/community' ? 'bb-hide-up top-[5.9rem]' : 'bottom-[calc(4rem+env(safe-area-inset-bottom))]')}>
           <button type="button" onClick={() => (space ? setMini(false) : live && void join(live))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-            <span className="flex -space-x-3">
-              {(space ? people.slice(0, 3).map((p) => ({ name: p.name || '?', avatar: p.metadata || '' })) : [host]).map((a, n) => (
+            <span className="flex shrink-0 -space-x-4">
+              {(space ? [...people].sort((a, b) => Number(b.joinedAt ?? 0) - Number(a.joinedAt ?? 0)).slice(0, 5).map((p) => ({ name: p.name || '?', avatar: p.metadata || '' })) : preview.faces).map((a, n) => (
                 <span key={n} className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-zinc-800 text-sm font-bold ring-2 ring-violet-500">
                   {(a.name || '?')[0]?.toUpperCase()}
                   {a.avatar && <img src={a.avatar} alt="" className="absolute inset-0 h-full w-full object-cover" />}
@@ -146,7 +162,7 @@ export default function SpaceCenter() {
               ))}
             </span>
             <span className="min-w-0 flex-1 truncate font-semibold">
-              {space ? `${people.length > 3 ? `+${people.length - 3} · ` : ''}${space.title}` : `${host.name} is hosting`}
+              {space ? `${people.length > 5 ? `+${people.length - 5} · ` : ''}${space.title}` : `${preview.count > 5 ? `+${preview.count - 5} · ` : ''}${live?.title}`}
             </span>
             {!(space && canSpeak) && <AudioLines className="h-5 w-5 shrink-0 animate-pulse text-violet-300" />}
           </button>

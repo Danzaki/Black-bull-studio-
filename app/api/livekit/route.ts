@@ -26,12 +26,24 @@ export async function POST(req: Request) {
   if (!space) return fail(404);
   const isHost = space.host_id === user.id;
 
+  // Anyone signed in can see who is in a live space before joining.
+  if (action === 'peek') {
+    const rooms = new RoomServiceClient(url.replace(/^ws/, 'http'), key, secret);
+    const list = space.ended_at ? [] : await rooms.listParticipants(spaceId).catch(() => []);
+    const faces = [...list]
+      .sort((a, b) => Number(b.joinedAt) - Number(a.joinedAt))
+      .slice(0, 5)
+      .map((p) => ({ name: p.name, avatar: p.metadata }));
+    return NextResponse.json({ count: list.length, faces });
+  }
+
   if (action) {
     // Only the host manages speakers or ends the space.
     if (!isHost) return fail(403);
     const rooms = new RoomServiceClient(url.replace(/^ws/, 'http'), key, secret);
     if (action === 'end') {
-      await supabase.from('spaces').update({ ended_at: new Date().toISOString() }).eq('id', spaceId);
+      const { error } = await supabase.from('spaces').update({ ended_at: new Date().toISOString() }).eq('id', spaceId);
+      if (error) return fail(500);
       await rooms.deleteRoom(spaceId).catch(() => {});
     } else if (action === 'remove') {
       await rooms.removeParticipant(spaceId, identity);
