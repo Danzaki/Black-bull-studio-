@@ -1,0 +1,6 @@
+{
+  "appId": "com.blackbull.studio.test",
+  "appName": "Black Bull",
+  "webDir": "www",
+  "server": { "url": "https://black-bull-studio.vercel.app" }
+}
