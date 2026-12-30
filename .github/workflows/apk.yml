@@ -18,6 +18,7 @@ jobs:
       - run: |
           mkdir -p assets && curl -sfL https://black-bull-studio.vercel.app/icons/512 -o i.png
           sudo apt-get update && sudo apt-get install -y imagemagick
+                    sudo apt-get update && sudo apt-get install -y imagemagick
           convert i.png -resize 1024x1024 assets/logo.png
           npm install @capacitor/assets
           npx capacitor-assets generate --android --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#050505' --splashBackgroundColorDark '#050505'
