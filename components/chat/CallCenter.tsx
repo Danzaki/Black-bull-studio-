@@ -21,6 +21,25 @@ function gathered(pc: RTCPeerConnection) {
   });
 }
 
+// Falls back to STUN only if TURN can't be reached.
+async function iceServers(): Promise<RTCIceServer[]> {
+  const fallback = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+  try {
+    const { data } = await getSupabaseClient().auth.getSession();
+    const res = await fetch('/api/turn', {
+      headers: { Authorization: `Bearer ${data.session?.access_token}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return fallback;
+    const json = await res.json();
+    const list: RTCIceServer[] = Array.isArray(json.iceServers) ? json.iceServers : [json.iceServers];
+    // Browsers block port 53, which would only slow the call down.
+    return list.map((s) => ({ ...s, urls: ([] as string[]).concat(s.urls).filter((u) => !u.includes(':53')) }));
+  } catch {
+    return fallback;
+  }
+}
+
 export default function CallCenter() {
   const { userId } = useAuth();
   const supabase = getSupabaseClient();
@@ -64,7 +83,10 @@ export default function CallCenter() {
       return null;
     }
     mic.current = stream;
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    const servers = await iceServers();
+    // The call may have ended while we were fetching.
+    if ((current.current as Call | null)?.id !== c.id) return null;
+    const pc = new RTCPeerConnection({ iceServers: servers });
     pcRef.current = pc;
     stream.getTracks().forEach((t) => pc.addTrack(t, stream));
     pc.ontrack = (e) => {
