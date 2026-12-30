@@ -102,6 +102,9 @@ export default function SpaceCenter() {
     if (roomRef.current) return;
     const room = new Room();
     roomRef.current = room;
+    setIsHost(false);
+    setHostId('');
+    setSpace(s);
     const refresh = () => setTick((n) => n + 1);
     [
       RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.ActiveSpeakersChanged,
@@ -125,7 +128,6 @@ export default function SpaceCenter() {
       if (roomRef.current !== room) return void room.disconnect();
       setIsHost(host);
       setHostId(owner);
-      setSpace(s);
       if (host) await room.localParticipant.setMicrophoneEnabled(true).catch(() => notify('Allow microphone access'));
       refresh();
     } catch (err) {
@@ -136,7 +138,7 @@ export default function SpaceCenter() {
 
   const room = roomRef.current;
   const me = room?.localParticipant;
-  const people: Participant[] = room && me ? [me, ...Array.from(room.remoteParticipants.values())] : [];
+  const people: Participant[] = room && me ? [me, ...Array.from(room.remoteParticipants.values())].filter((p) => p.identity) : [];
   const canSpeak = !!me?.permissions?.canPublish;
   const handUp = me?.attributes?.hand === '1';
 
@@ -183,7 +185,7 @@ export default function SpaceCenter() {
             <button type="button" onClick={leave} className="font-bold text-red-500">Leave</button>
           </div>
           <div className="px-5 py-3">
-            <p className="text-xs font-bold text-violet-400">LIVE · {people.filter((p) => !p.permissions?.canPublish).length} listening</p>
+            <p className="text-xs font-bold text-violet-400">{people.length ? `LIVE · ${people.filter((p) => !p.permissions?.canPublish).length} listening` : 'Connecting…'}</p>
             <h2 className="text-xl font-bold">{space.title}</h2>
           </div>
           {blocked && (

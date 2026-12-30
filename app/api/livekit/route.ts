@@ -22,7 +22,11 @@ export async function POST(req: Request) {
   if (!user) return fail(401);
 
   const { spaceId, action, identity } = await req.json();
-  const { data: space } = await supabase.from('spaces').select('host_id, ended_at').eq('id', spaceId).maybeSingle();
+  // Both lookups run together so joining is quicker.
+  const [{ data: space }, { data: profile }] = await Promise.all([
+    supabase.from('spaces').select('host_id, ended_at').eq('id', spaceId).maybeSingle(),
+    supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+  ]);
   if (!space) return fail(404);
   const isHost = space.host_id === user.id;
 
@@ -56,7 +60,6 @@ export async function POST(req: Request) {
   }
 
   if (space.ended_at) return fail(410);
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
   const token = new AccessToken(key, secret, {
     identity: user.id,
     name: profile?.display_name || profile?.username || 'User',
