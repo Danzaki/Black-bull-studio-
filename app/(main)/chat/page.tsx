@@ -7,6 +7,7 @@ import { enqueueAction, getQueuedMessages, removeQueuedAction } from '@/lib/offl
 import FollowBackButton from '@/components/chat/FollowBackButton';
 import ImageLightbox from '@/components/ImageLightbox';
 import { VoiceButton, VoicePlayer } from '@/components/chat/Voice';
+import { ChatImage, chatImagePath } from '@/components/chat/ChatImage';
 
 import { Suspense, useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -370,6 +371,8 @@ function ChatInner() {
       notify("Couldn't delete the message");
     } else if (m.attachment_type === 'audio' && m.attachment_url) {
       await supabase.storage.from('chat-voice').remove([m.attachment_url]);
+    } else if (m.attachment_type === 'image' && m.attachment_url) {
+      await supabase.storage.from('chat-attachments').remove([chatImagePath(m.attachment_url)]);
     }
   }
 
@@ -450,7 +453,7 @@ function ChatInner() {
 
   async function handleSendImage(file: File) {
     if (!activeUser || !currentUserId) return;
-    const fileName = `${currentUserId}/${Date.now()}-${file.name}`;
+    const fileName = `${currentUserId}/${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`;
     const { error: uploadError } = await supabase.storage
       .from('chat-attachments')
       .upload(fileName, file);
@@ -460,13 +463,11 @@ function ChatInner() {
       return;
     }
 
-    const { data: urlData } = supabase.storage.from('chat-attachments').getPublicUrl(fileName);
-
     await supabase.from('direct_messages').insert({
       sender_id: currentUserId,
       receiver_id: activeUser.id,
       content: '',
-      attachment_url: urlData.publicUrl,
+      attachment_url: fileName,
       attachment_type: 'image',
     });
     void loadConversations(currentUserId);
@@ -567,7 +568,7 @@ function ChatInner() {
                         ) : msg.attachment_type === 'audio' && msg.attachment_url ? (
                           <VoicePlayer path={msg.attachment_url} />
                         ) : msg.attachment_url ? (
-                          <button type="button" onClick={() => setLightbox(msg.attachment_url as string)} className="block -mx-3 -my-1.5 active:opacity-80"><img src={msg.attachment_url} alt="attachment" loading="lazy" className="max-h-72 w-[240px] rounded-[16px] object-cover" /></button>
+                          <ChatImage value={msg.attachment_url} onOpen={setLightbox} />
                         ) : (
                           msg.content
                         )}
