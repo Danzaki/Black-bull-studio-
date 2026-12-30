@@ -60,6 +60,7 @@ export default function MenuPage() {
     { label: 'Create Post', href: '/create-post', icon: PlusCircle },
     { label: 'Trade', href: '/terminal', icon: TrendingUp },
     { label: 'Studio', href: '/studio', icon: Sparkles },
+  { label: 'Spaces', href: '/spaces', icon: Activity },
     { label: 'Terminal', href: '/terminal', icon: Activity },
     { label: 'Wallet Manager', href: '/terminal/wallet', icon: Wallet },
     { label: 'Security', href: '/terminal/security', icon: Shield },

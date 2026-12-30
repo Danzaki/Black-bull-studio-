@@ -1,0 +1,53 @@
+import { NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
+
+export const dynamic = 'force-dynamic';
+
+const fail = (status: number) => NextResponse.json({ error: 'request failed' }, { status });
+
+export async function POST(req: Request) {
+  const jwt = req.headers.get('authorization')?.replace('Bearer ', '');
+  const url = process.env.LIVEKIT_URL;
+  const key = process.env.LIVEKIT_API_KEY;
+  const secret = process.env.LIVEKIT_API_SECRET;
+  if (!jwt) return fail(401);
+  if (!url || !key || !secret) return fail(503);
+
+  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+  });
+  const { data: auth } = await supabase.auth.getUser(jwt);
+  const user = auth.user;
+  if (!user) return fail(401);
+
+  const { spaceId, action, identity } = await req.json();
+  const { data: space } = await supabase.from('spaces').select('host_id, ended_at').eq('id', spaceId).maybeSingle();
+  if (!space) return fail(404);
+  const isHost = space.host_id === user.id;
+
+  if (action) {
+    // Only the host manages speakers or ends the space.
+    if (!isHost) return fail(403);
+    const rooms = new RoomServiceClient(url.replace(/^ws/, 'http'), key, secret);
+    if (action === 'end') {
+      await supabase.from('spaces').update({ ended_at: new Date().toISOString() }).eq('id', spaceId);
+      await rooms.deleteRoom(spaceId).catch(() => {});
+    } else {
+      await rooms.updateParticipant(spaceId, identity, {
+        permission: { canPublish: action === 'speak', canSubscribe: true, canPublishData: false, canUpdateMetadata: true },
+      });
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  if (space.ended_at) return fail(410);
+  const { data: profile } = await supabase.from('profiles').select('username, display_name').eq('id', user.id).maybeSingle();
+  const token = new AccessToken(key, secret, {
+    identity: user.id,
+    name: profile?.display_name || profile?.username || 'User',
+    ttl: '4h',
+  });
+  token.addGrant({ roomJoin: true, room: spaceId, canPublish: isHost, canSubscribe: true, canPublishData: false, canUpdateOwnMetadata: true });
+  return NextResponse.json({ url, token: await token.toJwt(), isHost, hostId: space.host_id });
+}
