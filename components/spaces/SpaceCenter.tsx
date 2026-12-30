@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Room, RoomEvent, Track, type Participant, type RemoteTrack } from 'livekit-client';
-import { ChevronDown, Heart, Mic, MicOff, Share2 } from 'lucide-react';
+import { AudioLines, ChevronDown, Heart, Mic, MicOff, Share2 } from 'lucide-react';
 import { getSupabaseClient } from '@/lib/supabaseClient';
 import { notify } from '@/lib/notify';
 
@@ -23,6 +23,7 @@ export default function SpaceCenter() {
   const pathname = usePathname();
   const [live, setLive] = useState<Space | null>(null);
   const [mini, setMini] = useState(false);
+  const [host, setHost] = useState<{ name: string; avatar: string }>({ name: '', avatar: '' });
   const [space, setSpace] = useState<Space | null>(null);
   const [isHost, setIsHost] = useState(false);
   const [hostId, setHostId] = useState('');
@@ -46,9 +47,14 @@ export default function SpaceCenter() {
   useEffect(() => {
     if (pathname !== '/community' || space) return;
     const since = new Date(Date.now() - 4 * 3600_000).toISOString();
-    void supabase.from('spaces').select('id, title').is('ended_at', null).gte('created_at', since)
+    void supabase.from('spaces').select('id, title, host_id').is('ended_at', null).gte('created_at', since)
       .order('created_at', { ascending: false }).limit(1).maybeSingle()
-      .then(({ data }: { data: Space | null }) => setLive(data));
+      .then(async ({ data }: { data: any }) => {
+        setLive(data);
+        if (!data) return;
+        const { data: p } = await supabase.from('profiles').select('*').eq('id', data.host_id).maybeSingle();
+        setHost({ name: p?.display_name || p?.username || 'Someone', avatar: p?.avatar_url || '' });
+      });
   }, [pathname, space]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function leave() {
@@ -128,20 +134,28 @@ export default function SpaceCenter() {
   return (
     <>
       <div ref={sounds} />
-      {!space && live && pathname === '/community' && (
-        <button type="button" onClick={() => void join(live)} className="fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[55] truncate rounded-2xl bg-violet-950 px-4 py-3 text-left font-semibold text-white">
-          🔴 LIVE · {live.title}
-        </button>
-      )}
-      {space && mini && (
-        <div className="fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[65] flex items-center gap-3 rounded-2xl bg-violet-950 px-4 py-2 text-white">
-          <button type="button" onClick={() => setMini(false)} className="min-w-0 flex-1 truncate text-left font-semibold">🔴 {space.title}</button>
-          {canSpeak && (
+      {(space ? mini : live && pathname === '/community') && (
+        <div className={'fixed inset-x-3 z-[55] flex items-center gap-3 rounded-full bg-violet-950 py-1.5 pl-2 pr-4 text-white shadow-lg ' + (pathname === '/community' ? 'bb-hide-up top-[5.9rem]' : 'bottom-[calc(4rem+env(safe-area-inset-bottom))]')}>
+          <button type="button" onClick={() => (space ? setMini(false) : live && void join(live))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+            <span className="flex -space-x-3">
+              {(space ? people.slice(0, 3).map((p) => ({ name: p.name || '?', avatar: p.metadata || '' })) : [host]).map((a, n) => (
+                <span key={n} className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-zinc-800 text-sm font-bold ring-2 ring-violet-500">
+                  {(a.name || '?')[0]?.toUpperCase()}
+                  {a.avatar && <img src={a.avatar} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                </span>
+              ))}
+            </span>
+            <span className="min-w-0 flex-1 truncate font-semibold">
+              {space ? `${people.length > 3 ? `+${people.length - 3} · ` : ''}${space.title}` : `${host.name} is hosting`}
+            </span>
+            {!(space && canSpeak) && <AudioLines className="h-5 w-5 shrink-0 animate-pulse text-violet-300" />}
+          </button>
+          {space && canSpeak && (
             <button type="button" aria-label="Mute or unmute" onClick={() => void me?.setMicrophoneEnabled(!me.isMicrophoneEnabled).catch(() => notify('Allow microphone access'))}>
               {me?.isMicrophoneEnabled ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5 text-red-500" />}
             </button>
           )}
-          <button type="button" onClick={leave} className="font-bold text-red-400">Leave</button>
+          {space && <button type="button" onClick={leave} className="font-bold text-red-400">Leave</button>}
         </div>
       )}
       {space && !mini && (
