@@ -16,8 +16,22 @@ export default function SpacesPage() {
 
   async function load() {
     const since = new Date(Date.now() - 4 * 3600_000).toISOString();
-    const { data } = await supabase.from('spaces').select('id, title').is('ended_at', null).gte('created_at', since).order('created_at', { ascending: false });
-    setSpaces((data ?? []) as Space[]);
+    const { data } = await supabase.from('spaces').select('id, title, created_at').is('ended_at', null).gte('created_at', since).order('created_at', { ascending: false }).limit(20);
+    // Hide spaces with nobody inside. One that just started is kept while the host connects.
+    const { data: auth } = await supabase.auth.getSession();
+    const checked = await Promise.all(
+      ((data ?? []) as (Space & { created_at: string })[]).map(async (s) => {
+        if (Date.now() - Date.parse(s.created_at) < 60_000) return s;
+        const res = await fetch('/api/livekit', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${auth.session?.access_token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ spaceId: s.id, action: 'peek' }),
+        }).catch(() => null);
+        if (!res?.ok) return s;
+        return (await res.json()).count > 0 ? s : null;
+      }),
+    );
+    setSpaces(checked.filter((s): s is Space & { created_at: string } => s !== null));
   }
 
   useEffect(() => {

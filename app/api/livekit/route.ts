@@ -42,8 +42,8 @@ export async function POST(req: Request) {
     if (!isHost) return fail(403);
     const rooms = new RoomServiceClient(url.replace(/^ws/, 'http'), key, secret);
     if (action === 'end') {
-      const { error } = await supabase.from('spaces').update({ ended_at: new Date().toISOString() }).eq('id', spaceId);
-      if (error) return fail(500);
+      const { data: ended, error } = await supabase.from('spaces').update({ ended_at: new Date().toISOString() }).eq('id', spaceId).select('id');
+      if (error || !ended?.length) return fail(500);
       await rooms.deleteRoom(spaceId).catch(() => {});
     } else if (action === 'remove') {
       await rooms.removeParticipant(spaceId, identity);
