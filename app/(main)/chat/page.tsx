@@ -84,6 +84,7 @@ function ChatInner() {
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const lastIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -283,8 +284,9 @@ function ChatInner() {
     const oldest = messages.find((m) => !m.id.startsWith('tmp-') && !m.id.startsWith('q-'));
     if (!oldest) return;
     setLoadingOlder(true);
-    const prevHeight = document.documentElement.scrollHeight;
-    const prevY = window.scrollY;
+    const box = scrollRef.current;
+    const prevHeight = box?.scrollHeight ?? 0;
+    const prevY = box?.scrollTop ?? 0;
     const { data, error } = await supabase
       .from('direct_messages')
       .select('*')
@@ -304,7 +306,7 @@ function ChatInner() {
       });
       requestAnimationFrame(() =>
         requestAnimationFrame(() =>
-          window.scrollTo({ top: prevY + (document.documentElement.scrollHeight - prevHeight) })
+          box?.scrollTo({ top: prevY + (box.scrollHeight - prevHeight) })
         )
       );
     }
@@ -516,7 +518,7 @@ function ChatInner() {
           </div>
         ) : null}
         {activeUser ? (
-          <div className="flex-1 flex flex-col h-full min-h-screen">
+          <div className="fixed inset-0 z-[60] flex flex-col bg-bbl-bg">
             <div className="sticky top-0 z-40 flex items-center gap-3 px-4 py-3 bg-bbl-bg/80 backdrop-blur-md border-b border-bbl-border w-full">
               <button onClick={() => { setActiveUser(null); if (currentUserId) void loadConversations(currentUserId); }} aria-label="Back to inbox" className="p-1 hover:bg-bbl-text/5 rounded-full transition">
                 <ArrowLeft className="h-5 w-5" />
@@ -537,7 +539,7 @@ function ChatInner() {
               )}
             </div>
 
-            <div className="flex-1 px-3 py-2 space-y-1.5 overflow-y-auto">
+            <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2 space-y-1.5">
               {hasOlder && (
                 <button
                   type="button"
@@ -594,10 +596,10 @@ function ChatInner() {
               {isOtherTyping && (
                 <div className="text-[10px] text-bbl-muted px-1">{activeUser.username} is typing…</div>
               )}
-              <div ref={bottomRef} className="h-1 scroll-mb-32" />
+              <div ref={bottomRef} className="h-1" />
             </div>
 
-            <form onSubmit={handleSendMessage} className="sticky bottom-12 bg-bbl-bg px-2.5 pb-2 pt-1">
+            <form onSubmit={handleSendMessage} className="shrink-0 bg-bbl-bg px-2.5 pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
               <div className="rounded-[24px] border border-bbl-border bg-bbl-surface px-3 py-2">
                 <textarea
                   value={newMessage}
