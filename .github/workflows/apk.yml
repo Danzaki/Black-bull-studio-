@@ -25,7 +25,8 @@ jobs:
       - run: |
           sed -i 's/versionCode 1$/versionCode 11/' android/app/build.gradle
           cd android
-          ./gradlew assembleRelease > g.log 2>&1 || { grep -A4 -E 'error:|What went wrong' g.log | head -40; exit 1; }
+          echo "allprojects { configurations.all { resolutionStrategy.force 'androidx.browser:browser:1.8.0' } }" >> build.gradle
+          ./gradlew assembleRelease > g.log 2>&1 || { grep -A15 -E 'error:|What went wrong' g.log | head -60; exit 1; }
       - env:
           KS: ${{ secrets.KEYSTORE_B64 }}
           SP: ${{ secrets.STORE_PASS }}
