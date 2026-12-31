@@ -2,5 +2,17 @@
   "appId": "com.blackbull.studio.test",
   "appName": "Black Bull",
   "webDir": "www",
-  "server": { "url": "https://black-bull-studio.vercel.app" }
+  "server": {
+    "url": "https://black-bull-studio.vercel.app"
+  },
+  "plugins": {
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      }
+    }
+  }
 }

@@ -1,6 +1,32 @@
 "use client";
 
 import { signInWithProvider } from "@/lib/supabase/auth";
+import { getSupabaseClient } from "@/lib/supabaseClient";
+
+// Public ID of the Google "Web client", not a secret.
+const GOOGLE_WEB_CLIENT_ID = "888413296419-rfgu782v5r1pgbc2ifduoeh6aif1b18f.apps.googleusercontent.com";
+
+// Only the Android app has this plugin. Browsers get undefined and use the normal flow.
+function nativeGoogle(): any {
+  return (window as any).Capacitor?.Plugins?.SocialLogin;
+}
+
+// Shows the account list inside the app, then hands Google's token to Supabase.
+async function signInNative(plugin: any) {
+  // Google receives the hashed nonce, Supabase the original, which stops token reuse.
+  const nonce = crypto.randomUUID();
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce));
+  const hashed = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+
+  await plugin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID } });
+  const res = await plugin.login({ provider: "google", options: { nonce: hashed } });
+  const token = res?.result?.idToken;
+  if (!token) throw new Error("Google did not return a sign-in token.");
+
+  const { error } = await getSupabaseClient().auth.signInWithIdToken({ provider: "google", token, nonce });
+  if (error) throw error;
+  window.location.assign("/auth/callback");
+}
 
 const btn =
   "flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-bbl-border bg-bbl-surface text-[15px] font-semibold text-bbl-text transition active:scale-[0.98]";
@@ -8,7 +34,9 @@ const btn =
 export function SocialButtons({ onError }: { onError: (msg: string) => void }) {
   async function go(p: "google" | "twitter") {
     try {
-      await signInWithProvider(p);
+      const plugin = p === "google" ? nativeGoogle() : undefined;
+      if (plugin) await signInNative(plugin);
+      else await signInWithProvider(p);
     } catch (e) {
       onError(e instanceof Error ? e.message : "Unable to continue.");
     }
