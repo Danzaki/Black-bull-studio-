@@ -22,7 +22,10 @@ jobs:
           npm install @capacitor/assets
           npx capacitor-assets generate --android --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#050505' --splashBackgroundColorDark '#050505'
       - run: sed -i 's|</manifest>|<uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/></manifest>|' android/app/src/main/AndroidManifest.xml
-      - run: sed -i 's/versionCode 1$/versionCode 11/' android/app/build.gradle && cd android && ./gradlew assembleRelease
+      -       - run: |
+          sed -i 's/versionCode 1$/versionCode 11/' android/app/build.gradle
+          cd android
+          ./gradlew assembleRelease > g.log 2>&1 || { grep -A4 -E 'error:|What went wrong' g.log | head -40; exit 1; }
       - env:
           KS: ${{ secrets.KEYSTORE_B64 }}
           SP: ${{ secrets.STORE_PASS }}
