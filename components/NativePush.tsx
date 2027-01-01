@@ -15,27 +15,23 @@ export default function NativePush() {
     async function save() {
       const { data } = await supabase.auth.getSession();
       if (!token || !data.session) return;
-      const res = await authedFetch('/api/save-push-token', {
+      await authedFetch('/api/save-push-token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token }),
       });
-      // TEMPORARY: shows where registration stops.
-      window.alert('Push save: ' + res.status);
     }
 
     async function register() {
       let { receive } = await push.checkPermissions();
       if (receive !== 'granted') ({ receive } = await push.requestPermissions());
       if (receive === 'granted') await push.register();
-      else window.alert('Push permission: ' + receive);
     }
 
     push.addListener('registration', (t: { value: string }) => {
       token = t.value;
       void save().catch(() => {});
     });
-    push.addListener('registrationError', (e: any) => window.alert('Push error: ' + JSON.stringify(e)));
     // Tapping a notification opens the page it is about.
     push.addListener('pushNotificationActionPerformed', (e: any) => {
       const url = e?.notification?.data?.url;
@@ -47,7 +43,7 @@ export default function NativePush() {
     const { data: sub } = supabase.auth.onAuthStateChange((event: string) => {
       if (event === 'SIGNED_IN') void save().catch(() => {});
     });
-    void register().catch((e) => window.alert('Push failed: ' + String(e?.message || e)));
+    void register().catch(() => {});
 
     return () => {
       window.removeEventListener('bbs-push', onEnable);

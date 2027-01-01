@@ -116,6 +116,8 @@ export default function NotificationsPage() {
         return <Heart className="h-4 w-4 text-red-500 fill-red-500" />;
       case 'comment':
         return <MessageSquare className="h-4 w-4 text-blue-400" />;
+      case 'repost' as NotificationItem['type']:
+        return <Bell className="h-4 w-4 text-green-400" />;
       case 'message':
         return <MessageSquare className="h-4 w-4 text-bbl-accent" />;
       case 'follow':
@@ -143,6 +145,8 @@ export default function NotificationsPage() {
         return 'mentioned you in a post';
       case 'quote':
         return 'quoted your post';
+      case 'repost' as NotificationItem['type']:
+        return 'reposted your post';
       default:
         return 'interacted with you';
     }

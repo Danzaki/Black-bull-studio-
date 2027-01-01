@@ -22,7 +22,8 @@ export async function sendPushNotification(
   tokens: string[],
   title: string,
   body: string,
-  url?: string
+  url?: string,
+  image?: string
 ) {
   if (tokens.length === 0) return;
 
@@ -32,7 +33,7 @@ export async function sendPushNotification(
   try {
     const response = await messaging.sendEachForMulticast({
       tokens,
-      notification: { title, body },
+      notification: { title, body, imageUrl: image },
       android: { priority: 'high' },
       data: url ? { url } : undefined,
       webpush: {
