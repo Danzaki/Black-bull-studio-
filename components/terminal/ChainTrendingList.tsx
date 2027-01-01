@@ -86,16 +86,18 @@ function Row({ t, chainId }: { t: any; chainId: string }) {
   );
 }
 
-export default function ChainTrendingList() {
+export default function ChainTrendingList({ title }: { title?: React.ReactNode }) {
   const { chain, chainId } = useChain();
   const { data, isLoading, isFetching, error, refetch } = useChainTrending();
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
+        {title ?? (
         <h3 className="text-sm font-black tracking-wide text-white">
           {chain.name.toUpperCase()} TRENDING
         </h3>
+        )}
         <button
           onClick={() => refetch()}
           className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-900 hover:text-white"
@@ -117,7 +119,8 @@ export default function ChainTrendingList() {
         <div className="py-6 text-center text-sm text-zinc-500">No tokens found.</div>
       ) : (
         <div className="divide-y divide-bb-border">
-          {data.map((t, i) => (
+          {/* one row per token: the same token can trend in several pools */}
+          {data.filter((t, i) => data.findIndex((x) => x.address === t.address) === i).map((t, i) => (
             <Row key={`${t.pool}-${i}`} t={t} chainId={chainId} />
           ))}
         </div>

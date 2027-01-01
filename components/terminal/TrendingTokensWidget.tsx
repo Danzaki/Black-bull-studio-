@@ -33,6 +33,7 @@ function Skeleton({ className }: { className?: string }) {
 }
 
 interface TrendingTokensWidgetProps {
+  title?: React.ReactNode;
   onSelectToken?: (token: TokenInfo) => void;
 }
 
@@ -158,6 +159,6 @@ export default function TrendingTokensWidget(props: TrendingTokensWidgetProps) {
   return chainId === "solana" ? (
     <SolanaTrendingTokens {...props} />
   ) : (
-    <ChainTrendingList />
+    <ChainTrendingList title={props.title} />
   );
 }

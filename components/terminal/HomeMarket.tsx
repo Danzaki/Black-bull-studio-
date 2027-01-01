@@ -82,22 +82,28 @@ export default function HomeMarket({ onSelectToken }: { onSelectToken: (token: T
   // Stocks exist only on Base.
   if (chainId !== "base") return <TrendingTokensWidget onSelectToken={onSelectToken} />;
 
+  const tabs = (
+    <div className="flex gap-5">
+      {(["tokens", "stocks"] as const).map((v) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={view === v}
+          onClick={() => pick(v)}
+          className={`border-b-2 py-2 text-[15px] font-bold ${view === v ? "border-bb-accent text-white" : "border-transparent text-zinc-500"}`}
+        >
+          {v === "tokens" ? "Tokens" : "Stocks"}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (view === "tokens") return <TrendingTokensWidget title={tabs} onSelectToken={onSelectToken} />;
+
   return (
     <div className="space-y-2">
-      <div className="flex gap-1 rounded-xl bg-zinc-900 p-1">
-        {(["tokens", "stocks"] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={view === v}
-            onClick={() => pick(v)}
-            className={`flex-1 rounded-lg py-2.5 text-[13px] font-bold ${view === v ? "bg-bb-accent text-black" : "text-zinc-500"}`}
-          >
-            {v === "tokens" ? "Tokens" : "Stocks"}
-          </button>
-        ))}
-      </div>
-      {view === "stocks" ? <BaseStocks /> : <TrendingTokensWidget onSelectToken={onSelectToken} />}
+      {tabs}
+      <BaseStocks />
     </div>
   );
 }
