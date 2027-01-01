@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useConversations } from '@/hooks/useConversations';
 import { enqueueAction, getQueuedMessages, removeQueuedAction } from '@/lib/offlineQueue';
 import FollowBackButton from '@/components/chat/FollowBackButton';
+import { authedFetch } from '@/lib/authedFetch';
 import ImageLightbox from '@/components/ImageLightbox';
 import { VoiceButton, VoicePlayer } from '@/components/chat/Voice';
 import { startCall } from '@/components/chat/CallCenter';
@@ -422,6 +423,11 @@ function ChatInner() {
       post_id: null,
       read: false,
     });
+    void authedFetch('/api/send-notification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: receiverId, title: 'New message', body: 'You have a new message', url: '/chat' }),
+    }).catch(() => {});
   }
 
   function retrySend(m: Message) {
@@ -505,6 +511,11 @@ function ChatInner() {
       post_id: null,
       read: false,
     });
+    void authedFetch('/api/send-notification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: receiverId, title: 'New message', body: 'You have a new message', url: '/chat' }),
+    }).catch(() => {});
   }
 
   return (

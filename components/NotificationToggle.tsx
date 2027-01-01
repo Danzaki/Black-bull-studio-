@@ -12,6 +12,11 @@ export default function NotificationToggle({ dark = false }: { dark?: boolean })
   const [message, setMessage] = useState("");
 
   useEffect(() => {
+    const push = (window as any).Capacitor?.Plugins?.PushNotifications;
+    if (push) {
+      push.checkPermissions().then((p: { receive: string }) => setStatus(p.receive === "granted" ? "on" : "off"));
+      return;
+    }
     if (typeof window === "undefined" || !("Notification" in window)) {
       setStatus("unsupported");
       return;
@@ -40,6 +45,15 @@ export default function NotificationToggle({ dark = false }: { dark?: boolean })
   async function handleEnable() {
     setStatus("enabling");
     setMessage("");
+
+    const push = (window as any).Capacitor?.Plugins?.PushNotifications;
+    if (push) {
+      const { receive } = await push.requestPermissions();
+      if (receive === "granted") window.dispatchEvent(new Event("bbs-push"));
+      else setMessage("Allow notifications in your phone settings.");
+      setStatus(receive === "granted" ? "on" : "off");
+      return;
+    }
 
     try {
       const token = await requestPushToken();

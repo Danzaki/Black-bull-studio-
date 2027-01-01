@@ -34,6 +34,7 @@ export async function sendPushNotification(
       tokens,
       notification: { title, body },
       android: { priority: 'high' },
+      data: url ? { url } : undefined,
       webpush: {
         headers: { Urgency: 'high', TTL: '86400' },
         notification: { icon: '/icon.png' },

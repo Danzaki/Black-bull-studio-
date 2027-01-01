@@ -10,6 +10,7 @@ const ALLOWED_TITLES = new Set([
   'New follower',
   'New comment',
   'New like',
+  'New message',
 ]);
 
 export async function POST(request: NextRequest) {
