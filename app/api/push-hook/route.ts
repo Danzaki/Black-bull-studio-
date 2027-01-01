@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     .select('user_id, actor_id, type, post_id')
     .maybeSingle();
   if (error) console.error('Push hook:', error.message);
-  if (!n || !TEXT[n.type] || n.user_id === n.actor_id) return NextResponse.json({ sent: false });
+  if (!n || !TEXT[n.type] || n.user_id === n.actor_id) return NextResponse.json({ sent: false, reason: error?.message ?? (n ? n.type : 'not claimed') });
 
   const [{ data: actor }, { data: rows }, { data: post }] = await Promise.all([
     db.from('profiles').select('username, display_name, avatar_url').eq('id', n.actor_id).maybeSingle(),
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     n.post_id ? db.from('posts').select('content').eq('id', n.post_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const tokens = (rows ?? []).map((r: { token: string }) => r.token);
-  if (!tokens.length) return NextResponse.json({ sent: false });
+  if (!tokens.length) return NextResponse.json({ sent: false, reason: 'no tokens' });
 
   const name = actor?.display_name || actor?.username || 'Someone';
   const url =
