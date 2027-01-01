@@ -130,7 +130,7 @@ export default function StockPage() {
     setWatched(next.includes(stock.address));
   }
 
-  const back = () => router.push('/stocks');
+  const back = () => (window.history.length > 1 ? router.back() : router.push('/stocks'));
 
   if (!stock) {
     return (

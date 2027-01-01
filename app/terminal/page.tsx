@@ -15,7 +15,7 @@ import TokenHeaderMetrics from "@/components/terminal/TokenHeaderMetrics";
 import TokenSecurityScanner from "@/components/terminal/TokenSecurityScanner";
 import LivePositionsTracker from "@/components/terminal/LivePositionsTracker";
 import NewPairsRadar from "@/components/terminal/NewPairsRadar";
-import TrendingTokensWidget from "@/components/terminal/TrendingTokensWidget";
+import HomeMarket from "@/components/terminal/HomeMarket";
 import MarketDiscovery from "@/components/terminal/MarketDiscovery";
 import WalletSnapshotHeader from "@/components/terminal/WalletSnapshotHeader";
 import WhaleTracker from "@/components/terminal/WhaleTracker";
@@ -98,7 +98,7 @@ export default function TerminalPage() {
       {activeTab === "home" && (
         <div className="space-y-2">
           <WalletSnapshotHeader />
-          <TrendingTokensWidget onSelectToken={handleSelectTokenAndGoToMarket} />
+          <HomeMarket onSelectToken={handleSelectTokenAndGoToMarket} />
           <ChainGate solana={<NewPairsRadar onSelectToken={handleSelectTokenAndGoToMarket} />} evm={<></>} />
         </div>
       )}
