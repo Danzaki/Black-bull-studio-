@@ -339,15 +339,6 @@ export default function CommunityPage() {
       <PullToRefresh onRefresh={pullRefresh} />
       <div className="w-full max-w-full bg-bbl-bg text-bbl-text overflow-x-clip">
         <div className="bb-hide-up flex border-b border-bbl-border sticky top-12 bg-bbl-bg/95 backdrop-blur-md z-40 w-full">
-          <Link
-            href="/base"
-            className="relative flex flex-[1.25] items-center justify-center min-h-[40px] px-1 text-center text-[13px] font-semibold tracking-tight border-b-2 border-transparent text-bbl-muted transition-colors duration-200 hover:text-bbl-text/80 hover:bg-bbl-text/[0.04]"
-          >
-            <span className="relative whitespace-nowrap">
-              Safety &amp; Stocks
-              <span className="absolute -right-6 -top-2 rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-1 text-[8px] font-bold leading-[13px] text-white">HOT</span>
-            </span>
-          </Link>
           <button
             onClick={() => selectTab("forYou")}
             className={tabClass("forYou")}
@@ -360,6 +351,14 @@ export default function CommunityPage() {
           >
             Following
           </button>
+          <Link
+            href="/base"
+            className="relative flex flex-[1.25] items-center justify-center min-h-[40px] px-1 text-center text-[13px] font-semibold tracking-tight border-b-2 border-transparent text-bbl-muted transition-colors duration-200 hover:text-bbl-text/80 hover:bg-bbl-text/[0.04]"
+          >
+            <span className="relative whitespace-nowrap">
+              Safety &amp; Stocks
+            </span>
+          </Link>
         </div>
 
         {newPostsCount > 0 && (

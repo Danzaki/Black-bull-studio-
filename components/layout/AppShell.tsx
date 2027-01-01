@@ -11,16 +11,14 @@ import { useAuth } from '@/context/AuthContext';
 import BlackBullLogo from '@/components/icons/BlackBullLogo';
 import OfflineSync from '@/components/OfflineSync';
 import TrendingList from '@/components/explore/TrendingList';
-import AIHeaderButton from '@/components/ai/AIHeaderButton';
-import { Home, Bell, MessageSquare, Compass, Plus, Activity, Sparkles, Search, TrendingUp } from 'lucide-react';
+import { Home, Bell, MessageSquare, Plus, Search, TrendingUp, Mic } from 'lucide-react';
 
 const NAV = [
   { label: 'Home', href: '/community', icon: Home },
-  { label: 'Stocks', href: '/stocks', icon: TrendingUp },
+  { label: 'Market', href: '/terminal', icon: TrendingUp },
   { label: 'Post', href: '/create-post', icon: Plus, create: true },
-  { label: 'Spaces', href: '/spaces', icon: Activity },
-  { label: 'Terminal', href: '/terminal', icon: Activity },
-  { label: 'Studio', href: '/studio', icon: Sparkles },
+  { label: 'Spaces', href: '/spaces', icon: Mic },
+  { label: 'Chat', href: '/chat', icon: MessageSquare },
 ];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -148,22 +146,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </Link>
 
-        <Link href="/community" aria-label="Home" className="flex h-10 items-center">
+        <Link href="/community" aria-label="Home" className="absolute left-1/2 top-1 flex h-10 -translate-x-1/2 items-center">
           <BlackBullLogo className="h-6 w-auto text-bbl-accent" />
         </Link>
 
         <div className="flex items-center">
-          <AIHeaderButton />
-            <Link href="/search" aria-label="Search" className="flex h-10 w-10 items-center justify-center rounded-full active:bg-bbl-text/5">
+          <Link href="/search" aria-label="Search" className="flex h-10 w-10 items-center justify-center rounded-full active:bg-bbl-text/5">
             <Search className="h-5 w-5" />
-          </Link>
-          <Link href="/chat" aria-label="Chat" className="relative flex h-10 w-10 items-center justify-center rounded-full active:bg-bbl-text/5">
-            <MessageSquare className="h-5 w-5" />
-            {unreadDm > 0 && (
-              <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bbl-accent px-1 ring-2 ring-bbl-bg text-[10px] font-bold leading-none text-white">
-                {unreadDm > 99 ? '99+' : unreadDm}
-              </span>
-            )}
           </Link>
           <Link href="/notifications" aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full active:bg-bbl-text/5">
             <Bell className="h-5 w-5" />
@@ -226,6 +215,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 ) : (
                   <>
                     <Icon className={'h-6 w-6 transition-colors ' + (active ? 'text-bbl-accent' : 'text-bbl-muted')} strokeWidth={active ? 2.6 : 1.9} />
+                    {item.href === '/chat' && unreadDm > 0 && (
+                      <span className="absolute right-3 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bbl-accent px-1 text-[10px] font-bold leading-none text-white">
+                        {unreadDm > 99 ? '99+' : unreadDm}
+                      </span>
+                    )}
                     <span data-k="nav-label" className={'text-[11px] font-semibold ' + (active ? 'text-bbl-accent' : 'text-bbl-muted')}>{item.label}</span>
                     {active && <span className="absolute bottom-1.5 h-1 w-1 rounded-full bg-bbl-accent" />}
                   </>

@@ -113,6 +113,11 @@ export default function MenuPage() {
         </Link>
       )}
 
+        {process.env.NEXT_PUBLIC_AI_ENABLED === 'true' && (
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('bb:ai-open'))} className="flex w-full items-center gap-3 px-4 py-3 border-b border-bbl-border font-semibold">
+            <Sparkles className="h-5 w-5 text-bbl-accent" /> Ask AI
+          </button>
+        )}
       <div className="grid grid-cols-2 gap-3 p-4">
         {gridItems.map((item) => {
           const Icon = item.icon;
