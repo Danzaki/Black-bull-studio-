@@ -1,0 +1,77 @@
+name: Backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * 0'
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: ${{ secrets.DB_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SERVICE_KEY: ${{ secrets.SERVICE_KEY }}
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+    steps:
+      - name: Database
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          mkdir backup
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" -Fc -n public -n auth -n storage -f backup/database.dump
+      - name: Files
+        run: |
+          cat > files.py <<'PY'
+          import json, os, urllib.request, urllib.parse
+          base = os.environ['SUPABASE_URL'].strip().rstrip('/') + '/storage/v1'
+          key = os.environ['SERVICE_KEY'].strip()
+
+          def call(path, body=None):
+              headers = {'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'}
+              data = json.dumps(body).encode() if body is not None else None
+              with urllib.request.urlopen(urllib.request.Request(base + path, data, headers), timeout=120) as r:
+                  return r.read()
+
+          total = 0
+          failed = []
+
+          def walk(bucket, prefix):
+              global total
+              offset = 0
+              while True:
+                  items = json.loads(call('/object/list/' + urllib.parse.quote(bucket), {'prefix': prefix, 'limit': 100, 'offset': offset}))
+                  for item in items:
+                      path = (prefix + '/' if prefix else '') + item['name']
+                      if item.get('id') is None:
+                          walk(bucket, path)
+                          continue
+                      try:
+                          content = call('/object/' + urllib.parse.quote(bucket) + '/' + urllib.parse.quote(path))
+                          target = os.path.join('backup', 'files', bucket, path)
+                          os.makedirs(os.path.dirname(target), exist_ok=True)
+                          with open(target, 'wb') as f:
+                              f.write(content)
+                          total += 1
+                      except Exception:
+                          failed.append(bucket)
+                  if len(items) < 100:
+                      break
+                  offset += 100
+
+          for b in json.loads(call('/bucket')):
+              walk(b['id'], '')
+          print('Files saved:', total)
+          if failed:
+              raise SystemExit('Files that failed: %d' % len(failed))
+          PY
+          python3 files.py
+      - name: Lock with password
+        run: |
+          tar czf - backup | gpg --batch --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-fd 3 -o blackbull-backup.tar.gz.gpg 3<<<"$BACKUP_PASSWORD"
+          ls -lh blackbull-backup.tar.gz.gpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blackbull-backup
+          path: blackbull-backup.tar.gz.gpg
+          retention-days: 90
