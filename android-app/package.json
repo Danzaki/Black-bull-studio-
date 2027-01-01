@@ -1,0 +1,8 @@
+{
+  "name": "black-bull-android",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "capacitor:update:after": "bash native/setup.sh"
+  }
+}

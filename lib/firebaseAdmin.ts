@@ -23,7 +23,8 @@ export async function sendPushNotification(
   title: string,
   body: string,
   url?: string,
-  image?: string
+  image?: string,
+  extra?: Record<string, string>
 ) {
   if (tokens.length === 0) return;
 
@@ -33,12 +34,12 @@ export async function sendPushNotification(
   try {
     const response = await messaging.sendEachForMulticast({
       tokens,
-      notification: { title, body, imageUrl: image },
+      // No top-level "notification": the Android app draws its own from "data".
+      data: { ...extra, title, body, url: url || '/', image: image || '' },
       android: { priority: 'high' },
-      data: url ? { url } : undefined,
       webpush: {
         headers: { Urgency: 'high', TTL: '86400' },
-        notification: { icon: '/icon.png' },
+        notification: { title, body, icon: image || '/icon.png' },
         fcmOptions: url ? { link: url } : undefined,
       },
     });

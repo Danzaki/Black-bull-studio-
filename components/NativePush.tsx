@@ -41,7 +41,13 @@ export default function NativePush() {
     const onEnable = () => void register().catch(() => {});
     window.addEventListener('bbs-push', onEnable);
     const { data: sub } = supabase.auth.onAuthStateChange((event: string) => {
-      if (event === 'SIGNED_IN') void save().catch(() => {});
+      if (event === 'SIGNED_IN') void register().catch(() => {});
+      // A signed-out phone must stop receiving, and acting for, that account.
+      if (event === 'SIGNED_OUT') {
+        token = '';
+        void push.removeAllDeliveredNotifications?.().catch(() => {});
+        void push.unregister?.().catch(() => {});
+      }
     });
     void register().catch(() => {});
 
