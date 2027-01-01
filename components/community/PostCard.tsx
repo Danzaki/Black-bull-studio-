@@ -471,7 +471,6 @@ function PostCardInner({
           {!post.token_mint && detectEvm(post.content) ? <EvmTokenCard address={detectEvm(post.content) as string} /> : <TokenCard mint={post.token_mint ?? detectMint(post.content) ?? cashtagMint} />}
 
           <PostImages
-            bleed
             urls={post.image_urls && post.image_urls.length > 0 ? post.image_urls : post.image_url ? [post.image_url] : []}
             info={isQuote ? undefined : { postId: post.id, name: displayName, username, content: post.content ?? '', liked, likesCount, commentsCount, onLike: handleLike, onShare: handleShare }}
           />
@@ -527,15 +526,15 @@ function PostCardInner({
           {isQuote && quotedPost ? (
             <QuoteActions target={quotedPost} views={viewsCount} supabase={supabase} currentUserId={currentUserId} onChange={fetchPosts} />
           ) : (
-            <div className="-ml-[50px] mt-2 flex items-center gap-4 text-bbl-text">
+            <div className="mt-1 flex h-11 items-center justify-between text-[13px] text-bbl-muted">
               <button onClick={handleLike} aria-label="Like" className="flex items-center gap-1.5 transition-transform active:scale-90">
-                <Heart className={`h-6 w-6 ${liked ? 'fill-bbl-like text-bbl-like bb-like-pop' : ''}`} strokeWidth={1.8} />
-                {likesCount > 0 && <span className="text-[15px] font-semibold tabular-nums">{fmtCount(likesCount)}</span>}
+                <Heart className={`h-[19px] w-[19px] ${liked ? 'fill-bbl-like text-bbl-like bb-like-pop' : ''}`} strokeWidth={1.8} />
+                {likesCount > 0 && <span className="font-medium tabular-nums">{fmtCount(likesCount)}</span>}
               </button>
 
               <Link href={`/post/${post.id}`} aria-label="Comments" className="flex items-center gap-1.5 transition-transform active:scale-90">
-                <MessageCircle className="h-6 w-6" strokeWidth={1.8} />
-                {commentsCount > 0 && <span className="text-[15px] font-semibold tabular-nums">{fmtCount(commentsCount)}</span>}
+                <MessageCircle className="h-[19px] w-[19px]" strokeWidth={1.8} />
+                {commentsCount > 0 && <span className="font-medium tabular-nums">{fmtCount(commentsCount)}</span>}
               </Link>
 
               <div className="flex items-center transition-transform active:scale-90">
@@ -550,24 +549,24 @@ function PostCardInner({
               </div>
 
               <button onClick={handleShare} aria-label="Share" className="flex items-center transition-transform active:scale-90">
-                <Send className="h-6 w-6" strokeWidth={1.8} />
+                <Send className="h-[19px] w-[19px]" strokeWidth={1.8} />
               </button>
 
-              <div data-k="views" className="flex items-center gap-1.5 text-bbl-text" aria-label="Views">
-                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+              <div data-k="views" className="flex items-center gap-1.5" aria-label="Views">
+                <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
                   <path d="M6 20v-7M12 20V5M18 20v-10" />
                 </svg>
-                <span className="text-[15px] font-semibold tabular-nums">{fmtCount(viewsCount)}</span>
+                <span className="font-medium tabular-nums">{fmtCount(viewsCount)}</span>
               </div>
 
               {(post as any).remix_prompt && (
                 <Link href={`/studio?remix=${encodeURIComponent(String((post as any).remix_prompt))}`} onClick={(e) => e.stopPropagation()} aria-label="Remix" className="flex items-center text-bbl-accent transition-transform active:scale-90">
-                  <Sparkles className="h-6 w-6" strokeWidth={1.8} />
+                  <Sparkles className="h-[19px] w-[19px]" strokeWidth={1.8} />
                 </Link>
               )}
 
-              <button onClick={handleBookmark} aria-label="Save" className="ml-auto flex items-center transition-transform active:scale-90">
-                <Bookmark className={`h-6 w-6 ${bookmarked ? 'fill-bbl-text' : ''}`} strokeWidth={1.8} />
+              <button onClick={handleBookmark} aria-label="Save" className="flex items-center transition-transform active:scale-90">
+                <Bookmark className={`h-[19px] w-[19px] ${bookmarked ? 'fill-bbl-text' : ''}`} strokeWidth={1.8} />
               </button>
             </div>
           )}
