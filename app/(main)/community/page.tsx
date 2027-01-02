@@ -85,7 +85,7 @@ export default function CommunityPage() {
     bookmarked: bookmarkedIds,
     counts: repostCounts,
     userId: currentUserId,
-    isLoading,
+    isPending: isLoading,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
