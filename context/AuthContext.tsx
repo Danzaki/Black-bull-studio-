@@ -45,6 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await del(PERSIST_KEY);
       await del(OWNER_KEY);
+      await del('bbl-profile');
+      localStorage.removeItem('bbl-last-path');
+      localStorage.removeItem('bbl-feed-pos');
+      await caches?.delete('bbl-pages');
+      await caches?.delete('bbl-img-v1');
     } catch (e) {
       console.error('Cache wipe failed:', e);
     }
@@ -65,6 +70,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function loadUser() {
+    // No data: use the account already signed in on this phone.
+    if (!navigator.onLine) {
+      setUserId((await get(OWNER_KEY)) ?? null);
+      setProfile((await get('bbl-profile')) ?? null);
+      setLoading(false);
+      return;
+    }
+
     const {
       data: { user },
       error,
@@ -93,7 +106,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq('id', user.id)
         .maybeSingle();
 
-      if (data) setProfile(data);
+      if (data) {
+        setProfile(data);
+        await set('bbl-profile', data);
+      }
 
       try {
         const token = await requestNotificationPermission();
@@ -116,14 +132,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: authListener } = supabase.auth.onAuthStateChange((event: string, session: { user?: { id: string } } | null) => {
       if (session?.user) {
         setUserId(session.user.id);
-      } else {
+      } else if (navigator.onLine || event === 'SIGNED_OUT') {
         setUserId(null);
         setProfile(null);
       }
       if (event === 'SIGNED_OUT') void wipeCache();
     });
 
+    const back = () => void loadUser();
+    window.addEventListener('online', back);
+
     return () => {
+      window.removeEventListener('online', back);
       authListener.subscription.unsubscribe();
     };
   }, []);

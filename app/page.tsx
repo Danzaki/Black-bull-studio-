@@ -12,6 +12,13 @@ export default function Home() {
     const supabase = getSupabaseClient();
 
     async function redirect() {
+      let last: string | null = null;
+      try { last = localStorage.getItem('bbl-last-path'); } catch {}
+      if (!navigator.onLine) {
+        router.replace(last || '/community');
+        return;
+      }
+
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -42,7 +49,7 @@ export default function Home() {
       if (!profile?.onboarding_completed) {
         router.replace('/auth/onboarding');
       } else {
-        router.replace('/community');
+        router.replace(last || '/community');
       }
     }
 

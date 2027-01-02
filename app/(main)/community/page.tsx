@@ -56,6 +56,29 @@ export default function CommunityPage() {
   const latestSeenTimeRef = useRef<string | null>(null);
   const [newPostsCount, setNewPostsCount] = useState(0);
 
+  // Bring back the tab and scroll place after the app was closed.
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem('bbl-feed-pos') ?? 'null');
+      if (s && Object.keys(positions).length === 0) {
+        Object.assign(positions, s.positions);
+        setActiveTab(s.tab);
+        setRestored(true);
+      }
+    } catch {}
+    const keep = () => {
+      try { localStorage.setItem('bbl-feed-pos', JSON.stringify({ tab: lastTab, positions })); } catch {}
+    };
+    document.addEventListener('visibilitychange', keep);
+    window.addEventListener('pagehide', keep);
+    return () => {
+      keep();
+      document.removeEventListener('visibilitychange', keep);
+      window.removeEventListener('pagehide', keep);
+    };
+  }, []);
+
   const {
     items: feedItems,
     reposted: repostedIds,
@@ -269,7 +292,7 @@ export default function CommunityPage() {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", save);
     };
-  }, [activeTab, hasItems]);
+  }, [activeTab, hasItems, restored]);
 
   // Tapping the current tab goes to the top; each tab keeps its own place.
   function selectTab(tab: FeedTab) {

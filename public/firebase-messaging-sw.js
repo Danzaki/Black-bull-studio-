@@ -48,20 +48,75 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const BBL_PAGES = 'bbl-pages';
+const BBL_IMG = 'bbl-img-v1';
+// Only app screens are kept on the phone. Wallet, terminal and API data never are.
+const SAVE = /^\/($|community|profile|notifications|bookmarks|explore|search|create-post|users\/|post\/)/;
+
+async function savePage(url, res) {
+  if (!res.ok || res.redirected) return;
+  const copy = res.clone();
+  const html = await res.clone().text();
+  await (await caches.open(BBL_PAGES)).put(url.pathname, copy);
+  const assets = [...new Set(html.match(/\/_next\/static\/[^"'\\ )]+/g) || [])];
+  const store = await caches.open(BBL_CACHE);
+  await Promise.all(assets.map(async (a) => {
+    if (!(await store.match(a))) await store.add(a).catch(() => {});
+  }));
+}
+
+self.addEventListener('message', (event) => {
+  if (!event.data || event.data.type !== 'warm') return;
+  event.waitUntil(Promise.all(event.data.paths.filter((p) => SAVE.test(p)).map((p) =>
+    fetch(p).then((r) => savePage(new URL(p, self.location.origin), r)).catch(() => {})
+  )));
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+
+  // Public post photos and avatars, so the saved feed still has pictures.
+  if (url.origin !== self.location.origin) {
+    if (req.destination === 'image' && url.pathname.startsWith('/storage/v1/object/public/')) {
+      event.respondWith(caches.open(BBL_IMG).then(async (cache) => {
+        const hit = await cache.match(req.url);
+        if (hit) return hit;
+        try {
+          const res = await fetch(req.url, { mode: 'cors', credentials: 'omit' });
+          if (res.ok) {
+            await cache.put(req.url, res.clone());
+            const keys = await cache.keys();
+            if (keys.length > 150) await cache.delete(keys[0]);
+          }
+          return res;
+        } catch (e) {
+          return fetch(req);
+        }
+      }));
+    }
+    return;
+  }
   if (url.pathname.startsWith('/api/')) return;
 
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req).catch(() => caches.match(BBL_OFFLINE).then((r) => r || Response.error()))
-    );
+    event.respondWith((async () => {
+      const saved = await caches.match(url.pathname, { cacheName: BBL_PAGES });
+      const net = fetch(req).then((res) => {
+        if (SAVE.test(url.pathname)) event.waitUntil(savePage(url, res.clone()).catch(() => {}));
+        return res;
+      });
+      try {
+        if (!saved) return await net;
+        // Weak network: do not wait more than 3 seconds when we have a saved copy.
+        return await Promise.race([net, new Promise((ok) => setTimeout(() => ok(saved), 3000))]);
+      } catch (e) {
+        return saved || (await caches.match(BBL_OFFLINE)) || Response.error();
+      }
+    })());
     return;
   }
-
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(
       caches.open(BBL_CACHE).then(async (cache) => {
