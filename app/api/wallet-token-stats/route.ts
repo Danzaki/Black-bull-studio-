@@ -1,3 +1,4 @@
+import { limitRequest } from '@/lib/rateLimit';
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -157,6 +158,8 @@ function computeFifoWinRate(trades: Trade[], cutoffTs: number) {
 }
 
 export async function GET(request: NextRequest) {
+  const limited = limitRequest(request, 'wallet-token-stats', 60);
+  if (limited) return limited;
   const wallet = request.nextUrl.searchParams.get("wallet");
   const mint = request.nextUrl.searchParams.get("mint");
 

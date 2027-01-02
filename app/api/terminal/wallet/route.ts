@@ -1,3 +1,4 @@
+import { limitRequest } from '@/lib/rateLimit';
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +9,8 @@ const SOLANA_RPC =
     : "https://api.mainnet-beta.solana.com";
 
 export async function GET(request: NextRequest) {
+  const limited = limitRequest(request, 'terminal/wallet', 60);
+  if (limited) return limited;
   const wallet = request.nextUrl.searchParams.get("wallet");
 
   if (!wallet) {

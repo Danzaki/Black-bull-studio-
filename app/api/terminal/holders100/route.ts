@@ -1,3 +1,4 @@
+import { limitRequest } from '@/lib/rateLimit';
 import { NextRequest, NextResponse } from 'next/server';
 import { PublicKey } from '@solana/web3.js';
 import { getUserFromRequest } from '@/lib/supabaseServer';
@@ -13,6 +14,8 @@ const TTL_MS = 20_000;
 const cache = new Map<string, { at: number; data: unknown }>();
 
 export async function GET(request: NextRequest) {
+  const limited = limitRequest(request, 'terminal/holders100', 60);
+  if (limited) return limited;
   const user = await getUserFromRequest(request);
   if (!user) return NextResponse.json({ error: 'Not authenticated.' }, { status: 401 });
 

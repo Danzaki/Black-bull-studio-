@@ -1,3 +1,4 @@
+import { limitRequest } from '@/lib/rateLimit';
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,8 @@ function computeTags(wallet: Wallet): string[] {
 }
 
 export async function GET(request: Request) {
+  const limited = limitRequest(request as any, 'smart-money', 60);
+  if (limited) return limited;
   try {
     const apiKey = process.env.BIRDEYE_API_KEY;
 

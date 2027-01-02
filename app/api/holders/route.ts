@@ -1,3 +1,4 @@
+import { limitRequest } from '@/lib/rateLimit';
 import { NextRequest, NextResponse } from "next/server";
 import { Connection, PublicKey } from "@solana/web3.js";
 
@@ -59,6 +60,8 @@ async function findDevCandidate(
 }
 
 export async function GET(request: NextRequest) {
+  const limited = limitRequest(request, 'holders', 60);
+  if (limited) return limited;
   const mintParam = request.nextUrl.searchParams.get("mint");
 
   if (!mintParam) {

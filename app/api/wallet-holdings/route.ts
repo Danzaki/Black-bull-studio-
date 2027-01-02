@@ -1,3 +1,4 @@
+import { limitRequest } from '@/lib/rateLimit';
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -93,6 +94,8 @@ async function fromBirdeye(address: string, key: string): Promise<Holding[]> {
 }
 
 export async function GET(request: Request) {
+  const limited = limitRequest(request as any, 'wallet-holdings', 60);
+  if (limited) return limited;
   const { searchParams } = new URL(request.url);
   const address = searchParams.get("address");
   if (!address) {

@@ -1,8 +1,11 @@
+import { limitRequest } from '@/lib/rateLimit';
 import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+  const limited = limitRequest(request as any, 'wallet/balance', 60);
+  if (limited) return limited;
   const address = new URL(request.url).searchParams.get('address');
   if (!address || address.length < 32 || address.length > 44) {
     return NextResponse.json({ error: 'Invalid address' }, { status: 400 });
