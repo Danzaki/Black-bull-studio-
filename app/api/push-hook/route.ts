@@ -89,5 +89,5 @@ export async function POST(request: NextRequest) {
   const dead = tokens.filter((_, i) => result?.responses[i]?.error?.code === 'messaging/registration-token-not-registered');
   if (dead.length) await db.from('push_tokens').delete().in('token', dead);
 
-  return NextResponse.json({ sent: true });
+  return NextResponse.json({ sent: true, ok: result?.successCount, errors: Array.from(new Set(result?.responses.map((r) => r.error?.code).filter(Boolean))) });
 }
