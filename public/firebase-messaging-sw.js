@@ -51,7 +51,7 @@ self.addEventListener('activate', (event) => {
 const BBL_PAGES = 'bbl-pages';
 const BBL_IMG = 'bbl-img-v1';
 // Only app screens are kept on the phone. Wallet, terminal and API data never are.
-const SAVE = /^\/($|community|profile|notifications|bookmarks|explore|search|create-post|users\/|post\/)/;
+const SAVE = /^\/($|community|profile|notifications|bookmarks|chat|explore|search|create-post|users\/|post\/)/;
 
 async function savePage(url, res) {
   if (!res.ok || res.redirected) return;

@@ -6,6 +6,7 @@ import { get, set, del } from 'idb-keyval';
 import { getSupabaseClient } from '@/lib/supabaseClient';
 import { requestNotificationPermission } from '@/lib/firebaseClient';
 import { invalidateFeedCache } from '@/lib/feedCache';
+import { wipeLocal } from '@/lib/offlineStore';
 
 const PERSIST_KEY = 'REACT_QUERY_OFFLINE_CACHE';
 const OWNER_KEY = 'bbl-cache-owner';
@@ -46,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await del(PERSIST_KEY);
       await del(OWNER_KEY);
       await del('bbl-profile');
+      await wipeLocal();
       localStorage.removeItem('bbl-last-path');
       localStorage.removeItem('bbl-feed-pos');
       await caches?.delete('bbl-pages');

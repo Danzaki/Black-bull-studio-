@@ -7,15 +7,15 @@ import { RowListSkeleton } from '@/components/ui/Skeletons';
 
 export default function ProfileRedirect() {
   const router = useRouter();
-  const { userId, profile } = useAuth();
+  const { userId, profile, loading } = useAuth();
 
   useEffect(() => {
     if (profile?.username) {
       router.replace(`/users/${profile.username}`);
-    } else if (userId === null) {
+    } else if (!loading && userId === null) {
       router.replace('/auth/sign-in');
     }
-  }, [userId, profile?.username, router]);
+  }, [userId, profile?.username, loading, router]);
 
   return <RowListSkeleton count={3} />;
 }

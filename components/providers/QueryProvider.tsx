@@ -7,7 +7,7 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { get, set, del } from 'idb-keyval';
 
 const DAY = 1000 * 60 * 60 * 24;
-const SAVED = ['feed', 'unread', 'following-ids', 'hidden-users', 'bookmarks', 'promoted'];
+const SAVED = ['feed', 'unread', 'following-ids', 'hidden-users', 'bookmarks', 'promoted', 'conversations'];
 
 // React Query assumes it is online at start. Tell it the truth, so it keeps saved data.
 if (typeof window !== 'undefined') onlineManager.setOnline(navigator.onLine);

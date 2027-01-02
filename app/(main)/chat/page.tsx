@@ -2,6 +2,7 @@
 import { notify } from '@/lib/notify';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
+import { loadLocal, saveLocal } from '@/lib/offlineStore';
 import { useConversations } from '@/hooks/useConversations';
 import { enqueueAction, getQueuedMessages, removeQueuedAction } from '@/lib/offlineQueue';
 import FollowBackButton from '@/components/chat/FollowBackButton';
@@ -168,6 +169,12 @@ function ChatInner() {
   }, [searchQuery, supabase]);
 
   const fetchMessages = useCallback(async (receiverId: string, userId: string) => {
+    // Show the saved messages at once, then update them from the server.
+    const chatKey = 'chat:' + userId + ':' + receiverId;
+    const stored = await loadLocal<Message[]>(chatKey);
+    setMessages(stored ?? []);
+    if (!navigator.onLine && stored) return;
+
     const { data, error } = await supabase
       .from('direct_messages')
       .select('*')
@@ -183,6 +190,7 @@ function ChatInner() {
     }
 
     const rows = (data ?? []) as Message[];
+    saveLocal(chatKey, [...rows].reverse());
     setHasOlder(rows.length === MSG_PAGE);
     const queued = await getQueuedMessages(userId, receiverId);
     setMessages([

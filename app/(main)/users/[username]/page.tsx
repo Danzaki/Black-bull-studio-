@@ -18,6 +18,8 @@ import EditProfileModal from '@/components/profile/EditProfileModal';
 
 import { VerifiedBadge } from '@/components/community/icons';
 
+import { loadLocal, saveLocal } from '@/lib/offlineStore';
+
 type TabKey = 'posts' | 'replies' | 'media' | 'likes' | 'bookmarks';
 
 function orderPinned<T extends { id: string }>(list: T[], pinnedId: string | null): T[] {
@@ -36,6 +38,7 @@ type Snapshot = {
   viewerId: string | null;
 };
 const snapshots = new Map<string, Snapshot>();
+
 
 export default function PublicProfilePage() {
   const params = useParams();
@@ -256,10 +259,30 @@ export default function PublicProfilePage() {
     }
 
     async function loadProfile() {
-      const cached = snapshots.get(username.toLowerCase());
+      const key = username.toLowerCase();
+      let cached = snapshots.get(key);
+      if (!cached) {
+        const stored = await loadLocal<Snapshot>('profile:' + key);
+        if (stored) {
+          cached = stored;
+          snapshots.set(key, stored);
+          setProfile(stored.profile);
+          setPosts(stored.posts);
+          setFollowersCount(stored.followers);
+          setFollowingCount(stored.following);
+          setInitialFollowing(stored.isFollowing);
+          setCurrentUserId(stored.viewerId);
+        }
+      }
       setLoading(!cached);
       setLoadingPosts(!cached);
       setError('');
+      if (!navigator.onLine) {
+        if (!cached) setError('No connection.');
+        setLoading(false);
+        setLoadingPosts(false);
+        return;
+      }
 
       const { data: { user } } = await supabase.auth.getUser();
       setCurrentUserId(user?.id ?? null);
@@ -271,7 +294,7 @@ export default function PublicProfilePage() {
         .maybeSingle();
 
       if (profileError) {
-        setError(profileError.message);
+        if (!cached) setError(profileError.message);
         setLoading(false);
         return;
       }
@@ -353,14 +376,16 @@ export default function PublicProfilePage() {
 
   useEffect(() => {
     if (loading || loadingPosts || !profile || profile.username?.toLowerCase() !== cacheKey) return;
-    snapshots.set(cacheKey, {
+    const next: Snapshot = {
       profile,
       posts,
       followers: followersCount,
       following: followingCount,
       isFollowing,
       viewerId: currentUserId,
-    });
+    };
+    snapshots.set(cacheKey, next);
+    saveLocal('profile:' + cacheKey, next);
   }, [loading, loadingPosts, profile, posts, followersCount, followingCount, isFollowing, currentUserId, cacheKey]);
 
   const [followsMe, setFollowsMe] = useState(false);
